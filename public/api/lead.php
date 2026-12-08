@@ -147,7 +147,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 $origin = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
 if ($origin !== '') {
     $originHost = parse_url($origin, PHP_URL_HOST);
-    if (is_string($originHost) && hostName($originHost) !== hostName((string)($_SERVER['HTTP_HOST'] ?? ''))) {
+    $selfHost = hostName((string)($_SERVER['HTTP_HOST'] ?? ''));
+    $allowed = [
+        $selfHost,
+        'gsetup.ru',
+        'www.gsetup.ru',
+    ];
+    // Разрешаем любой *.beget.tech для тестов
+    if (is_string($originHost) && preg_match('/\.beget\.tech$/i', $originHost)) {
+        // ok
+    } elseif (is_string($originHost) && !in_array(hostName($originHost), $allowed, true)) {
         respond(403, ['ok' => false, 'error' => 'Запрос с другого домена отклонён']);
     }
 }
