@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 400 300" fill="none" font-family="Inter, Arial, sans-serif">
+  <defs>
+    <pattern id="g" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" stroke="#14231b" stroke-width=".5"/></pattern>
+  </defs>
+  <rect width="400" height="300" fill="#070d10"/>
+  <rect width="400" height="300" fill="url(#g)"/>
+
+  <rect x="24" y="24" width="352" height="252" rx="4" fill="#0a1411" stroke="#2b4636"/>
+  <text x="38" y="46" fill="#ffffff" font-size="11" font-weight="700">Спецификация оборудования</text>
+  <text x="38" y="58" fill="#8a9c92" font-size="6.5">Схематичный пример · названия и количество условные</text>
+
+  <!-- шапка таблицы -->
+  <rect x="24" y="68" width="352" height="18" fill="#12221a"/>
+  <g fill="#8a9c92" font-size="7" font-weight="600">
+    <text x="38" y="80">Зона</text><text x="104" y="80">Позиция</text><text x="270" y="80">Ед.</text><text x="318" y="80">Кол-во</text>
+  </g>
+
+  <g font-size="7.5" fill="#e6efe8">
+    <g>
+      <rect x="38" y="97" width="6" height="6" rx="3" fill="#91EF4D"/><text x="50" y="103">Потолок</text>
+      <text x="104" y="103">RGBIC-лента с контроллером</text><text x="270" y="103" fill="#8a9c92">м</text><text x="318" y="103">12</text>
+    </g>
+    <path d="M24 110H376" stroke="#1c3125"/>
+    <g>
+      <rect x="38" y="121" width="6" height="6" rx="3" fill="#3DE0F5"/><text x="50" y="127">Стол</text>
+      <text x="104" y="127">Неоновая лента за мониторами</text><text x="270" y="127" fill="#8a9c92">м</text><text x="318" y="127">3</text>
+    </g>
+    <path d="M24 134H376" stroke="#1c3125"/>
+    <g>
+      <rect x="38" y="145" width="6" height="6" rx="3" fill="#9B6BFF"/><text x="50" y="151">Полки</text>
+      <text x="104" y="151">Алюминиевый профиль с рассеивателем</text><text x="270" y="151" fill="#8a9c92">м</text><text x="318" y="151">8</text>
+    </g>
+    <path d="M24 158H376" stroke="#1c3125"/>
+    <g>
+      <rect x="38" y="169" width="6" height="6" rx="3" fill="#FFB020"/><text x="50" y="175">ТВ-зона</text>
+      <text x="104" y="175">Синхронизация с экраном</text><text x="270" y="175" fill="#8a9c92">компл.</text><text x="318" y="175">1</text>
+    </g>
+    <path d="M24 182H376" stroke="#1c3125"/>
+    <g>
+      <rect x="38" y="193" width="6" height="6" rx="3" fill="#c8d6cc"/><text x="50" y="199">Питание</text>
+      <text x="104" y="199">Блоки питания</text><text x="270" y="199" fill="#8a9c92">шт.</text><text x="318" y="199">3</text>
+    </g>
+    <path d="M24 206H376" stroke="#1c3125"/>
+    <g>
+      <rect x="38" y="217" width="6" height="6" rx="3" fill="#c8d6cc"/><text x="50" y="223">Управление</text>
+      <text x="104" y="223">Хаб умного дома</text><text x="270" y="223" fill="#8a9c92">шт.</text><text x="318" y="223">1</text>
+    </g>
+    <path d="M24 230H376" stroke="#1c3125"/>
+  </g>
+
+  <text x="38" y="252" fill="#8a9c92" font-size="7">Итого позиций</text>
+  <text x="318" y="252" fill="#91EF4D" font-size="9" font-weight="700">6</text>
+  <path d="M38 262H362" stroke="#91EF4D" stroke-opacity=".5" stroke-dasharray="3 3"/>
+</svg>

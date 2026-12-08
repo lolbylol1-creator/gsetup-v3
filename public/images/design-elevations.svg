@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 400 300" fill="none" font-family="Inter, Arial, sans-serif">
+  <defs>
+    <pattern id="g" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" stroke="#14231b" stroke-width=".5"/></pattern>
+    <pattern id="G" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" stroke="#1c3125" stroke-width=".7"/></pattern>
+    <filter id="glow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="400" height="300" fill="#070d10"/>
+  <rect width="400" height="300" fill="url(#g)"/>
+  <rect width="400" height="300" fill="url(#G)"/>
+
+  <!-- стена -->
+  <rect x="30" y="46" width="350" height="182" stroke="#8a9c92" stroke-opacity=".7"/>
+  <path d="M30 228H380" stroke="#c8d6cc" stroke-width="2"/>
+  <!-- потолочная подсветка -->
+  <path d="M34 52H376" stroke="#91EF4D" stroke-width="2.4" filter="url(#glow)"/>
+
+  <!-- ТВ-панель -->
+  <rect x="48" y="86" width="118" height="68" rx="2" fill="#0a1820" stroke="#3DE0F5" stroke-width="1.4"/>
+  <path d="M58 140L82 112L98 128L118 100L156 140Z" fill="#9B6BFF" fill-opacity=".25"/>
+  <rect x="44" y="166" width="126" height="16" rx="2" stroke="#c8d6cc"/>
+  <rect x="44" y="183" width="126" height="45" rx="2" stroke="#c8d6cc" stroke-opacity=".5"/>
+  <path d="M46 83H168" stroke="#FFB020" stroke-width="1.6" stroke-opacity=".9" filter="url(#glow)"/>
+
+  <!-- стеллаж -->
+  <rect x="184" y="70" width="66" height="158" stroke="#c8d6cc"/>
+  <g stroke="#c8d6cc" stroke-opacity=".7">
+    <path d="M184 108H250M184 146H250M184 184H250"/>
+  </g>
+  <g stroke-width="1.6" filter="url(#glow)">
+    <path d="M187 106H247" stroke="#9B6BFF"/>
+    <path d="M187 144H247" stroke="#9B6BFF"/>
+    <path d="M187 182H247" stroke="#9B6BFF"/>
+  </g>
+  <rect x="192" y="90" width="12" height="16" stroke="#c8d6cc" stroke-opacity=".6"/>
+  <rect x="214" y="124" width="20" height="20" stroke="#c8d6cc" stroke-opacity=".6"/>
+
+  <!-- игровой стол -->
+  <rect x="266" y="168" width="108" height="8" rx="1" stroke="#c8d6cc"/>
+  <path d="M272 176V228M368 176V228" stroke="#c8d6cc"/>
+  <rect x="274" y="104" width="92" height="40" rx="3" fill="#0a1820" stroke="#3DE0F5" stroke-width="1.4"/>
+  <path d="M278 138L300 120L316 130L336 112L362 138Z" fill="#91EF4D" fill-opacity=".18"/>
+  <path d="M296 144L320 168M344 144L320 168" stroke="#c8d6cc" stroke-opacity=".7"/>
+  <rect x="270" y="100" width="100" height="48" rx="4" stroke="#91EF4D" stroke-opacity=".5" filter="url(#glow)"/>
+
+  <!-- размеры -->
+  <g stroke="#FFB020" stroke-width=".8">
+    <path d="M16 46V228M12 46H20M12 228H20"/>
+    <path d="M30 246H380M30 242V250M380 242V250"/>
+    <path d="M392 168V228M388 168H396"/>
+  </g>
+  <text transform="translate(10 140) rotate(-90)" fill="#FFB020" font-size="8" text-anchor="middle" font-weight="600">2,7 м</text>
+  <text x="205" y="258" fill="#FFB020" font-size="8" text-anchor="middle" font-weight="600">4,2 м</text>
+  <text transform="translate(390 200) rotate(-90)" fill="#FFB020" font-size="6.5" text-anchor="middle" font-weight="600">0,75 м</text>
+
+  <!-- штамп -->
+  <rect x="284" y="266" width="108" height="28" rx="2" fill="#0a1411" stroke="#2b4636"/>
+  <text x="292" y="278" fill="#ffffff" font-size="8.5" font-weight="700">Развёртка стены</text>
+  <text x="292" y="288" fill="#8a9c92" font-size="6">М 1:25 · схематичный пример</text>
+</svg>

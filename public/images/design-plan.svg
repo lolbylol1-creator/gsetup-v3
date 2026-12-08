@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 400 300" fill="none" font-family="Inter, Arial, sans-serif">
+  <defs>
+    <pattern id="g" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" stroke="#14231b" stroke-width=".5"/></pattern>
+    <pattern id="G" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" stroke="#1c3125" stroke-width=".7"/></pattern>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="400" height="300" fill="#070d10"/>
+  <rect width="400" height="300" fill="url(#g)"/>
+  <rect width="400" height="300" fill="url(#G)"/>
+
+  <!-- зоны -->
+  <rect x="236" y="52" width="122" height="88" rx="3" stroke="#91EF4D" stroke-opacity=".55" stroke-dasharray="4 3"/>
+  <rect x="50" y="98" width="124" height="92" rx="3" stroke="#9B6BFF" stroke-opacity=".7" stroke-dasharray="4 3"/>
+  <ellipse cx="112" cy="142" rx="46" ry="38" stroke="#9B6BFF" stroke-opacity=".35"/>
+
+  <!-- стены -->
+  <rect x="44" y="54" width="312" height="180" stroke="#91EF4D" stroke-width="3" filter="url(#glow)"/>
+  <!-- дверной проём и дверь -->
+  <path d="M70 234H100" stroke="#070d10" stroke-width="5"/>
+  <path d="M70 234V204M100 234A30 30 0 0 0 70 204" stroke="#c8d6cc" stroke-width="1"/>
+  <!-- окно -->
+  <path d="M160 54H240" stroke="#070d10" stroke-width="5"/>
+  <path d="M160 52.5H240M160 55.5H240" stroke="#3DE0F5" stroke-width="1.2"/>
+
+  <!-- ТВ-зона -->
+  <rect x="46" y="112" width="5" height="60" rx="1" fill="#0c1a22" stroke="#3DE0F5" stroke-width="1.4"/>
+  <rect x="124" y="112" width="30" height="56" rx="6" stroke="#c8d6cc"/>
+  <rect x="152" y="112" width="6" height="56" rx="2" fill="#16251d" stroke="#c8d6cc"/>
+  <rect x="86" y="128" width="20" height="26" rx="2" stroke="#c8d6cc" stroke-opacity=".8"/>
+
+  <!-- игровое место -->
+  <rect x="244" y="58" width="106" height="32" rx="2" stroke="#c8d6cc"/>
+  <path d="M254 68Q297 61 340 68" stroke="#3DE0F5" stroke-width="2.2" filter="url(#glow)"/>
+  <circle cx="297" cy="112" r="11" stroke="#c8d6cc"/>
+  <path d="M287 104Q297 98 307 104" stroke="#c8d6cc"/>
+  <rect x="318" y="120" width="26" height="18" rx="2" stroke="#c8d6cc" stroke-opacity=".7"/>
+
+  <!-- подписи зон -->
+  <text x="242" y="148" fill="#91EF4D" font-size="7.5" font-weight="600">Игровая зона</text>
+  <text x="56" y="204" fill="#B598FF" font-size="7.5" font-weight="600">Зона отдыха</text>
+
+  <!-- размеры -->
+  <g stroke="#FFB020" stroke-width=".8">
+    <path d="M44 40H356M44 36V44M356 36V44"/>
+    <path d="M28 54V234M24 54H32M24 234H32"/>
+  </g>
+  <text x="200" y="36" fill="#FFB020" font-size="8" text-anchor="middle" font-weight="600">4,2 м</text>
+  <text transform="translate(22 144) rotate(-90)" fill="#FFB020" font-size="8" text-anchor="middle" font-weight="600">3,6 м</text>
+
+  <!-- штамп -->
+  <rect x="284" y="254" width="108" height="36" rx="2" fill="#0a1411" stroke="#2b4636"/>
+  <text x="292" y="268" fill="#ffffff" font-size="9" font-weight="700">План размещения</text>
+  <text x="292" y="282" fill="#8a9c92" font-size="6.5">М 1:50 · схематичный пример</text>
+</svg>

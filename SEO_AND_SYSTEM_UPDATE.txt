@@ -1,0 +1,8 @@
+GSETUP ARENA V1.6
+
+Fixes in this version:
+- Restored the original GSETUP SVG logo from the supplied source SVG, instead of the manually redrawn logo.
+- Added src/assets/gsetup-logo-original.svg and switched Logo.tsx to use it.
+- Normalized legacy image paths stored in localStorage (/images/... -> ./images/...) so old saved admin/catalog/project data also works in /arena-test/ and at the domain root.
+- Existing Vite assetUrl() handling remains in place.
+- No changes to GitHub Actions workflow.

@@ -1,0 +1,367 @@
+@import "tailwindcss";
+
+/* Unbounded: самостоятельно размещённый шрифт для заголовков (кириллица + латиница). */
+@font-face {
+  font-family: "Unbounded Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url("../node_modules/@fontsource-variable/unbounded/files/unbounded-cyrillic-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Unbounded Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url("../node_modules/@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@theme {
+  --color-neon: #91EF4D;
+  --color-neon-dark: #91EF4D;
+  --color-bg: #05080a;
+  --color-panel: #0b1114;
+  --color-line: #1c2a22;
+  --font-display: "Montserrat", "Inter", sans-serif;
+  --font-game: "Unbounded Variable", "Montserrat", "Inter", sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-script: "Caveat", cursive;
+}
+
+/* ── Сцены света на главной ──────────────────────────────────────────
+   Главная страница «включает свет»: переключатель в первом экране меняет
+   два цвета подсветки, и они плавно перетекают по всей странице. */
+@property --scene {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #91ef4d;
+}
+@property --scene-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #9b6bff;
+}
+[data-scene] {
+  transition: --scene 700ms ease, --scene-2 700ms ease;
+}
+[data-scene="games"] { --scene: #91ef4d; --scene-2: #9b6bff; }
+[data-scene="cinema"] { --scene: #5b9dff; --scene-2: #7a5bff; }
+[data-scene="work"] { --scene: #3de0f5; --scene-2: #9fb8ff; }
+[data-scene="party"] { --scene: #ff4fd8; --scene-2: #ffb020; }
+
+main[data-scene] .btn-neon {
+  background: var(--scene);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--scene) 30%, transparent);
+}
+main[data-scene] .btn-neon:hover {
+  background: var(--scene);
+  box-shadow: 0 0 36px color-mix(in srgb, var(--scene) 55%, transparent);
+}
+main[data-scene] .btn-outline {
+  border-color: var(--scene);
+  color: var(--scene);
+}
+main[data-scene] .btn-outline:hover {
+  background: color-mix(in srgb, var(--scene) 14%, transparent);
+}
+main[data-scene] .card:hover {
+  border-color: color-mix(in srgb, var(--scene) 55%, transparent);
+}
+
+/* Тонкая «светодиодная кромка» у карточек: тот же приём, что и лента под первым экраном. */
+.led-edge {
+  height: 2px;
+  background: linear-gradient(90deg, var(--scene), var(--scene-2));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--scene) 55%, transparent);
+  opacity: 0.8;
+  transition: opacity 200ms ease, box-shadow 200ms ease;
+}
+.group:hover .led-edge {
+  opacity: 1;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--scene) 80%, transparent);
+}
+.scene-link { color: var(--scene); }
+.scene-arrow {
+  border: 1px solid var(--scene);
+  color: var(--scene);
+  transition: background 200ms ease, color 200ms ease;
+}
+.group:hover .scene-arrow {
+  background: var(--scene);
+  color: #03110a;
+}
+
+.design-tile {
+  border: 1px solid #ffffff1a;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.design-tile:hover {
+  border-color: color-mix(in srgb, var(--scene) 70%, transparent);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--scene) 22%, transparent);
+}
+
+.hero-photo {
+  transition: filter 700ms ease;
+}
+[data-scene="cinema"] .hero-photo { filter: hue-rotate(-28deg) saturate(1.1); }
+[data-scene="work"] .hero-photo { filter: hue-rotate(-62deg) saturate(1.05) brightness(1.08); }
+[data-scene="party"] .hero-photo { filter: hue-rotate(52deg) saturate(1.2); }
+
+.hero-glow {
+  background:
+    radial-gradient(55% 75% at 86% 30%, color-mix(in srgb, var(--scene-2) 30%, transparent), transparent 70%),
+    radial-gradient(45% 55% at 8% 100%, color-mix(in srgb, var(--scene) 22%, transparent), transparent 70%);
+  mix-blend-mode: screen;
+}
+.hero-title {
+  text-shadow: 0 0 56px color-mix(in srgb, var(--scene) 45%, transparent);
+}
+
+/* Светодиодная лента по нижнему краю первого экрана. */
+.led-strip {
+  height: 3px;
+  background: linear-gradient(90deg, var(--scene), var(--scene-2), var(--scene));
+  box-shadow:
+    0 0 14px 1px color-mix(in srgb, var(--scene) 65%, transparent),
+    0 -10px 48px color-mix(in srgb, var(--scene-2) 40%, transparent);
+  animation: led-on 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+@keyframes led-on {
+  from { clip-path: inset(-60px 100% -60px 0); opacity: 0.3; }
+  to { clip-path: inset(-60px 0 -60px 0); opacity: 1; }
+}
+
+.scene-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid #ffffff26;
+  border-radius: 999px;
+  background: #05080a99;
+  padding: 0.55rem 1rem 0.55rem 0.8rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #d4d4d8;
+  backdrop-filter: blur(8px);
+  transition: border-color 200ms ease, box-shadow 200ms ease, color 200ms ease;
+}
+.scene-chip:hover { color: #fff; border-color: #ffffff59; }
+.scene-chip:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.scene-chip[aria-checked="true"] {
+  color: #fff;
+  border-color: var(--scene);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--scene) 35%, transparent), inset 0 0 14px color-mix(in srgb, var(--scene) 14%, transparent);
+}
+.scene-chip .scene-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--chip-color);
+  box-shadow: 0 0 8px var(--chip-color);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-scene], .hero-photo, .scene-chip { transition: none; }
+  .led-strip { animation: none; }
+}
+
+/* Keep the reference silhouette; only the right-hand outline has an LED effect. */
+.logo-led-start { stop-color: #91EF4D; animation: logo-color-start 7s linear infinite; }
+.logo-led-middle { stop-color: #91EF4D; animation: logo-color-middle 7s linear infinite; }
+.logo-led-end { stop-color: #91EF4D; animation: logo-color-end 7s linear infinite; }
+.logo-led-base { filter: drop-shadow(0 0 1px #91EF4D); }
+.logo-led-sweep {
+  animation: logo-light-run 2.8s linear infinite;
+  opacity: 0.45;
+  filter: drop-shadow(0 0 1.5px #91EF4D);
+}
+@keyframes logo-color-start {
+  0%, 100% { stop-color: #91EF4D; }
+  33% { stop-color: #72e4d5; }
+  66% { stop-color: #b598ff; }
+}
+@keyframes logo-color-middle {
+  0%, 100% { stop-color: #91EF4D; }
+  33% { stop-color: #a9acff; }
+  66% { stop-color: #ff9ee1; }
+}
+@keyframes logo-color-end {
+  0%, 100% { stop-color: #91EF4D; }
+  33% { stop-color: #b598ff; }
+  66% { stop-color: #72e4d5; }
+}
+@keyframes logo-light-run {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-led-start, .logo-led-middle, .logo-led-end, .logo-led-sweep { animation: none; }
+  .logo-led-sweep { display: none; }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-bg);
+  color: #e8efe9;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.btn-neon {
+  background: var(--color-neon);
+  color: #03110a;
+  font-weight: 800;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  transition: all 0.2s;
+  box-shadow: 0 0 24px rgba(145, 239, 77, 0.25);
+}
+.btn-neon:hover {
+  background: var(--color-neon);
+  box-shadow: 0 0 34px rgba(145, 239, 77, 0.5);
+}
+.btn-outline {
+  border: 1px solid var(--color-neon);
+  color: var(--color-neon);
+  font-weight: 700;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  transition: all 0.2s;
+}
+.btn-outline:hover {
+  background: rgba(145, 239, 77, 0.12);
+}
+
+.card {
+  background: linear-gradient(180deg, #0c1316, #080d0f);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+}
+
+.input {
+  width: 100%;
+  background: #070c0e;
+  border: 1px solid #22332a;
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+  color: #e8efe9;
+  font-size: 0.9rem;
+  outline: none;
+}
+.input:focus {
+  border-color: var(--color-neon);
+  box-shadow: 0 0 0 3px rgba(145, 239, 77, 0.12);
+}
+select.input option {
+  background: #0b1114;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #22332a;
+  border-radius: 6px;
+}
+
+::selection {
+  background: var(--color-neon);
+  color: #000;
+}
+
+.image-zoom-hint {
+  opacity: 0.7;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+.zoomable-image:hover .image-zoom-hint,
+.zoomable-image:focus-visible .image-zoom-hint {
+  opacity: 1;
+  transform: scale(1.08);
+}
+.image-viewer {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #040608;
+  color: #fff;
+  overflow: hidden;
+}
+.image-viewer::backdrop { background: rgba(0, 0, 0, 0.92); }
+.image-viewer[open] { animation: viewer-appear 160ms ease-out; }
+.viewer-control {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: #e4e4e7;
+  transition: background 180ms ease, color 180ms ease;
+}
+.viewer-control:hover { background: #ffffff15; color: var(--color-neon); }
+.viewer-control:focus-visible { outline: 2px solid var(--color-neon); outline-offset: 2px; }
+.viewer-image { animation: viewer-appear 220ms ease-out; }
+.project-entry { animation: project-appear 450ms ease-out both; }
+@keyframes viewer-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes project-appear {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .image-viewer[open], .viewer-image, .project-entry { animation: none; }
+  .image-zoom-hint, .viewer-control { transition: none; }
+}
+
+.brand-carousel-rail { scrollbar-width: none; }
+.brand-carousel-rail::-webkit-scrollbar { display: none; }
+.brand-carousel-control {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #ffffff15;
+  border-radius: 50%;
+  color: #a1a1aa;
+  transition: border-color 180ms ease, color 180ms ease;
+}
+.brand-carousel-control:hover {
+  border-color: var(--color-neon);
+  color: var(--color-neon);
+}
+.brand-carousel-control:focus-visible {
+  outline: 2px solid var(--color-neon);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-carousel-control { transition: none; }
+}
+
+.catalog-scene {
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.catalog-showcase:hover .catalog-scene { transform: scale(1.025); }
+.catalog-category svg { transition: transform 220ms ease; }
+.catalog-category:hover svg { transform: translateX(4px); }
+@media (prefers-reduced-motion: reduce) {
+  .catalog-scene, .catalog-category svg { transition: none; }
+  .catalog-showcase:hover .catalog-scene, .catalog-category:hover svg { transform: none; }
+}
