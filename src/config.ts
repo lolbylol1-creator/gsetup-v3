@@ -1,4 +1,8 @@
 // Настройки сайта GSETUP. Меняйте значения здесь.
+// assetUrl строит путь от Vite base ("/"), поэтому при деплое в корень домена
+// это даёт "/api/lead.php" (а при деплое в подкаталог — "<подкаталог>/api/lead.php").
+import { assetUrl } from "./utils/assets";
+
 export const CONFIG = {
   // Данные для входа в админку (демо-режим, хранится в браузере).
   // После подключения серверной части (PHP/Node на Timeweb) замените на реальную авторизацию.
@@ -6,8 +10,7 @@ export const CONFIG = {
   adminPassword: "gsetup2025",
 
   // URL серверного обработчика заявок (public/api/lead.php отправляет их в Telegram).
-  // Относительный путь работает и в корне домена, и в подкаталоге (например /arena-test/).
-  leadsEndpoint: "api/lead.php",
+  leadsEndpoint: assetUrl("api/lead.php"),
 
   // Реквизиты для кнопок «Звонок», «WhatsApp», «Telegram».
   phone: "tel:+79219729001",
