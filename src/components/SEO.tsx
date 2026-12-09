@@ -67,10 +67,11 @@ export default function SEO() {
     const pathname = location.pathname || "/";
     const seo = ROUTE_SEO[pathname] || ROUTE_SEO["/"];
     const isHome = pathname === "/";
+    const isAdmin = pathname === "/admin";
 
-    document.title = seo.title;
+    document.title = isAdmin ? "Админ-панель GSETUP" : seo.title;
     setMeta("description", seo.description);
-    setMeta("robots", "index,follow,max-image-preview:large");
+    setMeta("robots", isAdmin ? "noindex,nofollow" : "index,follow,max-image-preview:large");
     setProperty("og:title", seo.title);
     setProperty("og:description", seo.description);
     setProperty("og:type", "website");
@@ -83,18 +84,17 @@ export default function SEO() {
     setMeta("twitter:description", seo.description);
     setMeta("twitter:image", `${SITE}/images/hero.jpg`);
 
-    // HashRouter is used by the current static deployment, so we only emit a
-    // canonical URL for the real homepage. Other screens remain indexable via
-    // their rendered content without claiming a server-side pathname exists.
+    // BrowserRouter serves every path from index.html, so each route gets its
+    // own canonical URL. The admin panel is private and stays out of the index.
     let canonical = document.head.querySelector<HTMLLinkElement>('link[data-gsetup-canonical="true"]');
-    if (isHome) {
+    if (!isAdmin) {
       if (!canonical) {
         canonical = document.createElement("link");
         canonical.dataset.gsetupCanonical = "true";
         canonical.rel = "canonical";
         document.head.appendChild(canonical);
       }
-      canonical.href = SITE + "/";
+      canonical.href = SITE + (isHome ? "/" : pathname);
     } else if (canonical) {
       canonical.remove();
     }
