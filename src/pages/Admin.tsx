@@ -711,7 +711,7 @@ function Projects() {
       </div>
       <p className="mt-2 text-xs text-zinc-500">
         Проекты отображаются на главной (до 5 первых) и на странице{" "}
-        <a href="#/projects" target="_blank" rel="noreferrer" className="text-neon hover:underline">/projects</a>.
+        <a href="/projects" target="_blank" rel="noreferrer" className="text-neon hover:underline">/projects</a>.
       </p>
 
       {list.length === 0 ? (
