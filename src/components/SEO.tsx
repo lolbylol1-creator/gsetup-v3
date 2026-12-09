@@ -70,7 +70,7 @@ export default function SEO() {
 
     document.title = seo.title;
     setMeta("description", seo.description);
-    setMeta("robots", isHome ? "index,follow,max-image-preview:large" : "index,follow,max-image-preview:large");
+    setMeta("robots", "index,follow,max-image-preview:large");
     setProperty("og:title", seo.title);
     setProperty("og:description", seo.description);
     setProperty("og:type", "website");
