@@ -523,3 +523,352 @@ export const useDB = () => useSyncExternalStore(subscribe, () => db);
 export const useSelection = () => useSyncExternalStore(subscribe, () => selection);
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
+
+export const actions = {
+  saveProduct(p: Product) {
+    const exists = db.products.some((x) => x.id === p.id);
+    db.products = exists ? db.products.map((x) => (x.id === p.id ? p : x)) : [p, ...db.products];
+    persist();
+  },
+  patchProduct(id: string, patch: Partial<Product>) {
+    db.products = db.products.map((x) => (x.id === id ? { ...x, ...patch } : x));
+    persist();
+  },
+  deleteProduct(id: string) {
+    db.products = db.products.filter((x) => x.id !== id);
+    selection = selection.filter((s) => s !== id);
+    persist();
+  },
+  saveCategory(c: Category) {
+    const exists = db.categories.some((x) => x.id === c.id);
+    db.categories = exists ? db.categories.map((x) => (x.id === c.id ? c : x)) : [...db.categories, c];
+    db.categories = [...db.categories].sort((a, b) => a.order - b.order);
+    persist();
+  },
+  deleteCategory(id: string) {
+    db.categories = db.categories.filter((x) => x.id !== id);
+    persist();
+  },
+  moveCategory(id: string, dir: -1 | 1) {
+    const list = [...db.categories].sort((a, b) => a.order - b.order);
+    const i = list.findIndex((c) => c.id === id);
+    const j = i + dir;
+    if (j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    db.categories = list.map((c, idx) => ({ ...c, order: idx + 1 }));
+    persist();
+  },
+  setLeadStatus(id: string, status: Lead["status"]) {
+    db.leads = db.leads.map((l) => (l.id === id ? { ...l, status } : l));
+    persist();
+  },
+  deleteLead(id: string) {
+    db.leads = db.leads.filter((x) => x.id !== id);
+    persist();
+  },
+  resetDemo() {
+    db = {
+      products: seedProducts,
+      categories: cats,
+      leads: [],
+      projects: seedProjects,
+      solutions: SEED_SOLUTIONS,
+      stats: SEED_STATS,
+      mount: SEED_MOUNT,
+      design: SEED_DESIGN,
+      nav: SEED_NAV,
+      homeVisuals: SEED_HOME_VISUALS,
+      employees: SEED_EMPLOYEES,
+      brandCarousel: normalizeBrandCarousel(undefined),
+      homeBlocks: normalizeHomeBlocks(undefined),
+      systemBlock: normalizeSystemBlock(undefined),
+      footer: normalizeFooter(undefined),
+      adminMenuOrder: [],
+      catalogUpdates: [CATALOG_UPDATE_ID],
+    };
+    persist();
+  },
+  persistNow() {
+    try {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+    } catch {
+      throw new Error("Не удалось сохранить изменения. Возможно, браузер переполнил хранилище.");
+    }
+    db = { ...db };
+    emit();
+    return true;
+  },
+  saveEmployee(item: Employee) {
+    const list = db.employees ?? [];
+    const loginTaken = list.some((x) => x.login.toLowerCase() === item.login.toLowerCase() && x.id !== item.id);
+    if (loginTaken) throw new Error(`Логин «${item.login}» уже используется другим сотрудником.`);
+    db.employees = list.some((x) => x.id === item.id)
+      ? list.map((x) => (x.id === item.id ? item : x))
+      : [...list, item];
+    persist();
+  },
+  deleteEmployee(id: string) {
+    const list = db.employees ?? [];
+    if (list.filter((x) => x.role === "admin" && x.active).length <= 1 && list.find((x) => x.id === id)?.role === "admin") {
+      throw new Error("Нельзя удалить последнего активного администратора.");
+    }
+    db.employees = list.filter((x) => x.id !== id);
+    persist();
+  },
+  resetEmployeePassword(id: string, newPassword: string) {
+    const item = (db.employees ?? []).find((x) => x.id === id);
+    if (!item) return false;
+    db.employees = (db.employees ?? []).map((x) => (x.id === id ? { ...x, password: newPassword } : x));
+    persist();
+    return true;
+  },
+  findEmployeeByLogin(login: string) {
+    return (db.employees ?? []).find((x) => x.login.toLowerCase() === login.trim().toLowerCase());
+  },
+  saveSolution(item: Solution) {
+    const list = db.solutions ?? [];
+    db.solutions = list.some((x) => x.id === item.id)
+      ? list.map((x) => (x.id === item.id ? item : x))
+      : [...list, { ...item, order: item.order || list.length + 1 }];
+    db.solutions = [...db.solutions].sort((a, b) => a.order - b.order);
+    persist();
+  },
+  deleteSolution(id: string) {
+    db.solutions = (db.solutions ?? []).filter((x) => x.id !== id);
+    persist();
+  },
+  moveSolution(id: string, dir: -1 | 1) {
+    const list = [...(db.solutions ?? [])].sort((a, b) => a.order - b.order);
+    const i = list.findIndex((x) => x.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    db.solutions = list.map((x, idx) => ({ ...x, order: idx + 1 }));
+    persist();
+  },
+  saveStat(item: Stat) {
+    const list = db.stats ?? [];
+    db.stats = list.some((x) => x.id === item.id)
+      ? list.map((x) => (x.id === item.id ? item : x))
+      : [...list, { ...item, order: item.order || list.length + 1 }];
+    db.stats = [...db.stats].sort((a, b) => a.order - b.order);
+    persist();
+  },
+  deleteStat(id: string) {
+    db.stats = (db.stats ?? []).filter((x) => x.id !== id);
+    persist();
+  },
+  saveMount(item: MountItem) {
+    const list = db.mount ?? [];
+    db.mount = list.some((x) => x.id === item.id)
+      ? list.map((x) => (x.id === item.id ? item : x))
+      : [...list, { ...item, order: item.order || list.length + 1 }];
+    db.mount = [...db.mount].sort((a, b) => a.order - b.order);
+    persist();
+  },
+  deleteMount(id: string) {
+    db.mount = (db.mount ?? []).filter((x) => x.id !== id);
+    persist();
+  },
+  moveMount(id: string, dir: -1 | 1) {
+    const list = [...(db.mount ?? [])].sort((a, b) => a.order - b.order);
+    const i = list.findIndex((x) => x.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    db.mount = list.map((x, idx) => ({ ...x, order: idx + 1 }));
+    persist();
+  },
+  patchDesign(patch: Partial<DesignPage>) {
+    db.design = { ...(db.design ?? SEED_DESIGN), ...patch };
+    persist();
+  },
+  resetDesign() {
+    db.design = SEED_DESIGN;
+    persist();
+  },
+  saveNav(item: NavItem) {
+    const list = db.nav ?? [];
+    db.nav = list.some((x) => x.id === item.id)
+      ? list.map((x) => (x.id === item.id ? item : x))
+      : [...list, { ...item, order: item.order || list.length + 1 }];
+    db.nav = [...db.nav].sort((a, b) => a.order - b.order);
+    persist();
+  },
+  deleteNav(id: string) {
+    db.nav = (db.nav ?? []).filter((x) => x.id !== id);
+    persist();
+  },
+  reorderNav(id: string, toOrder: number) {
+    const list = [...(db.nav ?? [])].sort((a, b) => a.order - b.order);
+    const from = list.findIndex((item) => item.id === id);
+    if (from < 0) return;
+    const target = Math.max(0, Math.min(list.length - 1, toOrder));
+    const [moved] = list.splice(from, 1);
+    list.splice(target, 0, moved);
+    db.nav = list.map((item, index) => ({ ...item, order: index + 1 }));
+    persist();
+  },
+  moveNav(id: string, dir: -1 | 1) {
+    const list = [...(db.nav ?? [])].sort((a, b) => a.order - b.order);
+    const i = list.findIndex((x) => x.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    db.nav = list.map((item, index) => ({ ...item, order: index + 1 }));
+    persist();
+  },
+  resetNav() {
+    db.nav = SEED_NAV;
+    persist();
+  },
+  patchHomeVisuals(patch: Partial<HomeVisuals>) {
+    db.homeVisuals = { ...(db.homeVisuals ?? SEED_HOME_VISUALS), ...patch };
+    persist();
+  },
+  resetHomeVisuals() {
+    db.homeVisuals = SEED_HOME_VISUALS;
+    persist();
+  },
+  saveBrandCarousel(settings: BrandCarouselSettings) {
+    commitContent({ brandCarousel: normalizeBrandCarousel(settings) });
+  },
+  saveHomeBlocks(blocks: HomeBlock[]) {
+    commitContent({ homeBlocks: normalizeHomeBlocks(blocks) });
+  },
+  saveSystemBlock(settings: SystemBlockSettings) {
+    commitContent({ systemBlock: normalizeSystemBlock(settings) });
+  },
+  resetSystemBlock() {
+    commitContent({ systemBlock: normalizeSystemBlock(undefined) });
+  },
+  saveFooter(settings: FooterSettings) {
+    commitContent({ footer: normalizeFooter(settings) });
+  },
+  resetFooter() {
+    commitContent({ footer: normalizeFooter(undefined) });
+  },
+  saveAdminMenuOrder(order: string[]) {
+    const validKeys = new Set([
+      "dash", "products", "cats", "projects", "solutions", "system", "mount", "design", "nav", "home", "brands", "blocks", "staff", "leads",
+    ]);
+    db.adminMenuOrder = [...new Set(order.filter((key) => validKeys.has(key)))];
+    persist();
+  },
+  saveProject(project: Project) {
+    const list = db.projects ?? [];
+    const exists = list.some((item) => item.id === project.id);
+    const next = exists
+      ? list.map((item) => (item.id === project.id ? project : item))
+      : [...list, { ...project, order: project.order || list.length + 1 }];
+    db.projects = [...next].sort((a, b) => a.order - b.order);
+    persist();
+  },
+  patchProject(id: string, patch: Partial<Project>) {
+    db.projects = (db.projects ?? []).map((item) => (item.id === id ? { ...item, ...patch } : item));
+    persist();
+  },
+  deleteProject(id: string) {
+    db.projects = (db.projects ?? []).filter((item) => item.id !== id);
+    persist();
+  },
+  moveProject(id: string, direction: -1 | 1) {
+    const list = [...(db.projects ?? [])].sort((a, b) => a.order - b.order);
+    const i = list.findIndex((item) => item.id === id);
+    const j = i + direction;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    db.projects = list.map((item, index) => ({ ...item, order: index + 1 }));
+    persist();
+  },
+  async addLead(data: {
+    name: string;
+    contact: string;
+    comment: string;
+    ids: string[];
+    estimate?: EstimateSnapshot;
+    location?: Location;
+    requestKind?: Lead["requestKind"];
+  }) {
+    const location = { ...(data.location || data.estimate?.location || getSelectedLocation()) };
+    const items = data.ids
+      .map((id) => db.products.find((p) => p.id === id))
+      .filter(Boolean)
+      .map((p) => ({
+        id: p!.id,
+        name: `${p!.name}${p!.sku ? " (" + p!.sku + ")" : ""}`,
+        quantity: data.estimate?.equipment.find((item) => item.productId === p!.id)?.quantity,
+      }));
+    const lead: Lead = {
+      id: uid(),
+      date: new Date().toISOString(),
+      name: data.name,
+      contact: data.contact,
+      comment: data.comment,
+      location,
+      requestKind: data.requestKind || (data.estimate ? "estimate" : "general"),
+      items,
+      status: "new",
+      ...(data.estimate ? { estimate: data.estimate } : {}),
+    };
+    const nextDB = { ...db, leads: [lead, ...db.leads] };
+    try {
+      localStorage.setItem(DB_KEY, JSON.stringify(nextDB));
+    } catch {
+      throw new Error("Не удалось сохранить заявку в браузере. Проверьте доступ к хранилищу или освободите место.");
+    }
+    db = nextDB;
+    emit();
+    let delivered = false;
+    if (CONFIG.leadsEndpoint) {
+      try {
+        const response = await fetch(CONFIG.leadsEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(lead),
+        });
+        delivered = response.ok;
+      } catch {
+        /* ignore */
+      }
+    }
+    return { lead, delivered };
+  },
+};
+
+export const selectionActions = {
+  toggle(id: string) {
+    selection = selection.includes(id) ? selection.filter((s) => s !== id) : [...selection, id];
+    localStorage.setItem(SEL_KEY, JSON.stringify(selection));
+    emit();
+  },
+  clear() {
+    selection = [];
+    localStorage.setItem(SEL_KEY, "[]");
+    emit();
+  },
+};
+
+export const fmtPrice = (n: number) => (n ? n.toLocaleString("ru-RU") + " ₽" : "По запросу");
+
+/** Сжимает загруженное фото до разумного размера для сайта */
+export function compressImage(file: File, maxSide = 1200, quality = 0.82): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", quality));
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
+}
