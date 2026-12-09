@@ -5,9 +5,9 @@ export const CONFIG = {
   adminLogin: "admin",
   adminPassword: "gsetup2025",
 
-  // Если указать URL серверного обработчика (PHP/Node/Formspree и т.п.),
-  // заявки будут отправляться туда методом POST (JSON) — и приходить вам на почту / в Telegram.
-  leadsEndpoint: "",
+  // URL серверного обработчика заявок (public/api/lead.php отправляет их в Telegram).
+  // Относительный путь работает и в корне домена, и в подкаталоге (например /arena-test/).
+  leadsEndpoint: "api/lead.php",
 
   // Реквизиты для кнопок «Звонок», «WhatsApp», «Telegram».
   phone: "tel:+79219729001",
