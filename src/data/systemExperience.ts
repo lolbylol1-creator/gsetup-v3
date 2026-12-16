@@ -102,7 +102,7 @@ export const SEED_SYSTEM_ZONES: SystemZoneConfig[] = [
     targetPos: [343, 395],
     lightPath: "M195 450 L420 397 L448 430 L210 492 Z M258 285 L380 270 L380 385 L258 405 Z M385 270 L475 253 L475 365 L385 384 Z",
     ambientPolygon: "190,265 465,250 470,460 205,505",
-    planPos: [300, 250],
+    planPos: [685, 160],
     planPath: "M240 230 L360 230 L360 280 L240 280 Z",
   },
   {
@@ -124,7 +124,7 @@ export const SEED_SYSTEM_ZONES: SystemZoneConfig[] = [
     targetPos: [345, 205],
     lightPath: "M228 160 L450 147 M231 205 L454 194 M235 247 L458 235 M241 287 L462 275",
     ambientPolygon: "218,112 482,95 490,304 228,323",
-    planPos: [130, 220],
+    planPos: [518, 83],
     planPath: "M85 160 L105 160 L105 300 L85 300 Z",
   },
   {
@@ -146,7 +146,7 @@ export const SEED_SYSTEM_ZONES: SystemZoneConfig[] = [
     targetPos: [548, 224],
     lightPath: "M42 33 L480 22 L964 116",
     ambientPolygon: "25,0 495,0 982,92 962,155 480,55 45,92",
-    planPos: [400, 100],
+    planPos: [400, 260],
     planPath: "M200 80 L600 80 L600 105 L200 105 Z",
   },
   {
@@ -168,7 +168,7 @@ export const SEED_SYSTEM_ZONES: SystemZoneConfig[] = [
     targetPos: [805, 422],
     lightPath: "M630 416 L925 488 M640 391 L770 420 M920 455 L947 461",
     ambientPolygon: "612,372 951,438 963,511 624,449",
-    planPos: [650, 330],
+    planPos: [228, 100],
     planPath: "M620 310 L690 310 L690 360 L620 360 Z",
   },
   {
@@ -190,7 +190,7 @@ export const SEED_SYSTEM_ZONES: SystemZoneConfig[] = [
     targetPos: [682, 254],
     lightPath: "M666 196 L861 224 L861 417 L666 382 Z",
     ambientPolygon: "650,177 886,205 886,436 648,394",
-    planPos: [680, 200],
+    planPos: [375, 143],
     planPath: "M620 170 L690 170 L690 240 L620 240 Z",
   },
   {
@@ -212,7 +212,7 @@ export const SEED_SYSTEM_ZONES: SystemZoneConfig[] = [
     targetPos: [852, 460],
     lightPath: "M635 424 L963 459 L965 491 L641 461",
     ambientPolygon: "620,410 975,448 975,508 625,465",
-    planPos: [400, 480],
+    planPos: [400, 320],
     planPath: "M70 70 L730 70 L730 450 L70 450 Z",
   },
   {
@@ -234,7 +234,7 @@ export const SEED_SYSTEM_ZONES: SystemZoneConfig[] = [
     targetPos: [855, 560],
     lightPath: "M735 432 C835 400 921 426 990 485 M750 457 C841 432 924 452 988 503",
     ambientPolygon: "718,405 975,416 1000,535 760,565",
-    planPos: [400, 420],
+    planPos: [572, 412],
     planPath: "M300 400 L500 400 L500 445 L300 445 Z",
   },
 ];
@@ -438,6 +438,19 @@ export const SEED_SYSTEM_BLOCK: SystemBlockSettings = {
   ],
 };
 
+// Previous seed planPos values (old furniture layout). If a saved draft still
+// carries one of them verbatim, it is silently upgraded to the new layout so
+// the zone buttons sit on the right furniture in the 3D model.
+const LEGACY_PLAN_POS: Partial<Record<SystemZoneId, string[]>> = {
+  gaming: ["[300,250]"],
+  cabinets: ["[130,220]"],
+  ceiling: ["[400,100]", "[400,150]"],
+  "tv-area": ["[650,330]", "[375,83]", "[245,83]"],
+  television: ["[680,200]", "[375,143]"],
+  floor: ["[400,480]"],
+  relax: ["[400,420]"],
+};
+
 export function normalizeSystemBlock(input: unknown): SystemBlockSettings {
   if (!input || typeof input !== "object") return SEED_SYSTEM_BLOCK;
   const raw = input as Partial<SystemBlockSettings>;
@@ -449,11 +462,14 @@ export function normalizeSystemBlock(input: unknown): SystemBlockSettings {
     roomImage: typeof raw.roomImage === "string" && raw.roomImage.trim() ? raw.roomImage : SEED_SYSTEM_BLOCK.roomImage,
     features: Array.isArray(raw.features) && raw.features.length ? raw.features : SEED_SYSTEM_BLOCK.features,
     zones: Array.isArray(raw.zones) && raw.zones.length
-      ? raw.zones.map((z, idx) => ({
-          ...SEED_SYSTEM_ZONES.find((s) => s.id === z.id)!,
-          ...z,
-          number: idx + 1,
-        }))
+      ? raw.zones.map((z, idx) => {
+          const seed = SEED_SYSTEM_ZONES.find((s) => s.id === z.id)!;
+          const merged = { ...seed, ...z, number: idx + 1 };
+          if (LEGACY_PLAN_POS[z.id]?.includes(JSON.stringify(merged.planPos))) {
+            merged.planPos = seed.planPos;
+          }
+          return merged;
+        })
       : SEED_SYSTEM_ZONES,
     scenes: Array.isArray(raw.scenes) && raw.scenes.length ? raw.scenes : SEED_SYSTEM_SCENES,
     aliceTitle: typeof raw.aliceTitle === "string" ? raw.aliceTitle : SEED_SYSTEM_BLOCK.aliceTitle,
