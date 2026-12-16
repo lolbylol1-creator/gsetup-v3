@@ -21,9 +21,9 @@
 @theme {
   --color-neon: #91EF4D;
   --color-neon-dark: #91EF4D;
-  --color-bg: #05080a;
-  --color-panel: #0b1114;
-  --color-line: #1c2a22;
+  --color-bg: #0a0f13;
+  --color-panel: #111a1e;
+  --color-line: #25362c;
   --font-display: "Montserrat", "Inter", sans-serif;
   --font-game: "Unbounded Variable", "Montserrat", "Inter", sans-serif;
   --font-sans: "Inter", system-ui, sans-serif;
@@ -139,7 +139,7 @@ main[data-scene] .card:hover {
   gap: 0.5rem;
   border: 1px solid #ffffff26;
   border-radius: 999px;
-  background: #05080a99;
+  background: #0a0f1399;
   padding: 0.55rem 1rem 0.55rem 0.8rem;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -242,15 +242,21 @@ body {
 }
 
 .card {
-  background: linear-gradient(180deg, #0c1316, #080d0f);
+  background: linear-gradient(180deg, #121b20, #0d1317);
   border: 1px solid var(--color-line);
   border-radius: 14px;
+  /* Еле заметная подсветка обводки: светлая верхняя кромка + мягкое
+     неоновое сияние по краю (var(--scene) — неон по умолчанию, на главной
+     следует за цветом сцены). Вторая строка — fallback-паттерн каскада. */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    0 0 24px color-mix(in srgb, var(--scene) 6%, transparent);
 }
 
 .input {
   width: 100%;
-  background: #070c0e;
-  border: 1px solid #22332a;
+  background: #0c1216;
+  border: 1px solid #2a3d31;
   border-radius: 10px;
   padding: 0.6rem 0.8rem;
   color: #e8efe9;
@@ -262,7 +268,7 @@ body {
   box-shadow: 0 0 0 3px rgba(145, 239, 77, 0.12);
 }
 select.input option {
-  background: #0b1114;
+  background: #111a1e;
 }
 
 .scrollbar-thin::-webkit-scrollbar {
@@ -270,7 +276,7 @@ select.input option {
   height: 6px;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: #22332a;
+  background: #2a3d31;
   border-radius: 6px;
 }
 
