@@ -181,16 +181,16 @@ export default function SystemBlockPanel() {
         </div>
       </div>
 
-      {/* Coordinate calibration uses the exact same component and image aspect as the public block. */}
+      {/* Zone button calibration happens directly on the 3D model. */}
       <div className="card space-y-3 p-5">
         <div>
-          <h2 className="font-display text-base font-extrabold uppercase text-white">Предпросмотр и привязка зон</h2>
+          <h2 className="font-display text-base font-extrabold uppercase text-white">Предпросмотр и привязка кнопок зон</h2>
           <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-            Зажмите плашку зоны и перетащите её к нужному месту на фотографии. Световую точку перетаскивайте отдельно. Изменения здесь пока не сохраняются на сайт — используйте общую кнопку «Сохранить изменения».
+            Зажмите номер зоны и перетащите его к нужной мебели на 3D-модели — кнопка привяжется к этой зоне. Точные координаты можно задать числами в списке зон ниже. Не забудьте нажать «Сохранить изменения».
           </p>
         </div>
         <p className="text-[10px] leading-relaxed text-amber-200/80">
-          Для интерактивного изображения лучше использовать чистый рендер комнаты без напечатанных номеров и подписей: поверх него сайт рисует свои маркеры. Изображение-инфографика с уже встроенным текстом будет выглядеть статичной картинкой с дополнительными интерактивными метками.
+          Кнопки — это круглые номера на 3D-модели комнаты. Они же включают подсветку зоны по клику на сайте.
         </p>
         {draft.zones.length > 0 && <SystemRoomVisual
           zones={draft.zones}
@@ -199,16 +199,12 @@ export default function SystemBlockPanel() {
           onZoneClick={setCalibrationZoneId}
           onReset={() => setCalibrationZoneId("gaming")}
           calibrationMode
-          onBadgePositionChange={(id, pos) => {
-            const index = draft.zones.findIndex((zone) => zone.id === id);
-            if (index >= 0) updateZone(index, { planPos: pos });
-          }}
-          onTargetPositionChange={(id, pos) => {
+          onZonePositionChange={(id, pos) => {
             const index = draft.zones.findIndex((zone) => zone.id === id);
             if (index >= 0) updateZone(index, { planPos: pos });
           }}
         />}
-        <p className="text-[10px] text-zinc-600">Предпросмотр использует план помещения и цвета игрового сценария.</p>
+        <p className="text-[10px] text-zinc-600">Предпросмотр использует цвета игрового сценария и текущую расстановку мебели.</p>
       </div>
 
       {/* SECTION 3: 7 Light Zones */}
@@ -307,21 +303,14 @@ export default function SystemBlockPanel() {
                   />
                 </label>
                 <details className="rounded-lg border border-white/5 bg-black/20 p-3 sm:col-span-3">
-                  <summary className="cursor-pointer text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Точная настройка выносок и световых контуров</summary>
+                  <summary className="cursor-pointer text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Точная настройка кнопки зоны в 3D-модели</summary>
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                    <CoordinateField label="Положение плашки: X (0–1000)" value={zone.badgePos[0]} max={1000} onChange={(x) => updateZone(idx, { badgePos: [x, zone.badgePos[1]] })} />
-                    <CoordinateField label="Положение плашки: Y (0–620)" value={zone.badgePos[1]} max={620} onChange={(y) => updateZone(idx, { badgePos: [zone.badgePos[0], y] })} />
-                    <CoordinateField label="Точка соединения: X (0–1000)" value={zone.targetPos[0]} max={1000} onChange={(x) => updateZone(idx, { targetPos: [x, zone.targetPos[1]] })} />
-                    <CoordinateField label="Точка соединения: Y (0–620)" value={zone.targetPos[1]} max={620} onChange={(y) => updateZone(idx, { targetPos: [zone.targetPos[0], y] })} />
-                    <label className="block sm:col-span-2">
-                      <span className="mb-1 block text-[10px] text-zinc-500">SVG-контур свечения (путь 1000 × 620, по слоям)</span>
-                      <textarea className="input min-h-16 font-mono text-[10px]" value={zone.lightPath} onChange={(e) => updateZone(idx, { lightPath: e.target.value })} />
-                    </label>
-                    <label className="block sm:col-span-2">
-                      <span className="mb-1 block text-[10px] text-zinc-500">Полигон цветовой заливки (x,y через пробел)</span>
-                      <input className="input font-mono text-[10px]" value={zone.ambientPolygon} onChange={(e) => updateZone(idx, { ambientPolygon: e.target.value })} />
-                    </label>
+                    <CoordinateField label="Кнопка зоны: X по ширине комнаты (0–800)" value={zone.planPos[0]} max={800} onChange={(x) => updateZone(idx, { planPos: [x, zone.planPos[1]] })} />
+                    <CoordinateField label="Кнопка зоны: Y по глубине комнаты (0–520)" value={zone.planPos[1]} max={520} onChange={(y) => updateZone(idx, { planPos: [zone.planPos[0], y] })} />
                   </div>
+                  <p className="mt-2 text-[10px] leading-relaxed text-zinc-600">
+                    X растёт слева направо (0 — левая стена, 400 — центр, 800 — правая), Y — от дальней стены (0) к входу (520). Проще перетащить кнопку прямо на предпросмотре выше.
+                  </p>
                 </details>
               </div>
             </div>
