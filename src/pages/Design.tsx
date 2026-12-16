@@ -20,7 +20,7 @@ export default function Design() {
   return (
     <main>
       {/* Header */}
-      <section className="border-b border-line bg-gradient-to-b from-[#0a1410] to-[#05080a]">
+      <section className="border-b border-line bg-gradient-to-b from-[#0f1a15] to-[#0a0f13]">
         <div className="mx-auto max-w-[1280px] px-4 py-8 md:px-6 md:py-12">
           <nav className="text-xs text-zinc-500" aria-label="Навигационная цепочка">
             <Link to="/" className="hover:text-neon">Главная</Link> / <span className="text-zinc-300">Проектирование</span>
@@ -108,7 +108,7 @@ export default function Design() {
       </section>
 
       {/* Sections of the project */}
-      <section className="border-y border-line bg-[#070c0e]">
+      <section className="border-y border-line bg-[#0c1216]">
         <div className="mx-auto max-w-[1280px] px-4 py-10 md:px-6 md:py-14">
           <h2 className="font-display mb-2 text-2xl font-extrabold uppercase md:text-3xl">Что входит в проект</h2>
           <p className="mb-6 max-w-2xl text-sm text-zinc-400">
@@ -160,7 +160,7 @@ export default function Design() {
       )}
 
       {/* CTA */}
-      <section className="border-t border-line bg-gradient-to-r from-[#07110b] via-[#05080a] to-[#07110b]">
+      <section className="border-t border-line bg-gradient-to-r from-[#0c1a10] via-[#0a0f13] to-[#0c1a10]">
         <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-6 px-4 py-10 md:px-6 lg:flex-row lg:items-center">
           <div>
             <h2 className="font-display text-2xl font-extrabold uppercase md:text-3xl">Начнём с бесплатного замера</h2>
