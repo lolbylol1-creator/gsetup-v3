@@ -75,8 +75,11 @@ export function Header({ onRequest }: { onRequest: () => void }) {
     setOpen(false);
     if (loc.pathname === "/mounting") document.getElementById("calculator")?.scrollIntoView({ behavior: "smooth" });
   };
+  // Сплошной фон вместо /90 + backdrop-blur-md: фиксированная шапка с blur
+  // пересчитывается на каждом кадре скролла по всей странице и заметно
+  // просаживает FPS на слабых устройствах. На тёмной теме разница незаметна.
   return (
-    <header className="sticky top-0 z-40 border-b border-white/5 bg-[#05080a]/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-white/5 bg-[#0a0f13]">
       <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-4 py-3 md:px-6">
         <Logo />
         <nav className="hidden items-center gap-5 whitespace-nowrap text-[12px] font-medium text-zinc-200 xl:flex">
@@ -110,7 +113,7 @@ export function Header({ onRequest }: { onRequest: () => void }) {
         </div>
       </div>
       {open && (
-        <div className="border-t border-white/5 bg-[#070c0e] px-4 py-4 xl:hidden">
+        <div className="border-t border-white/5 bg-[#0c1216] px-4 py-4 xl:hidden">
           <div className="flex flex-col gap-3 text-sm">
             <LocationPicker />
             {NAV.map((n) =>
@@ -198,14 +201,14 @@ export function Footer() {
           </nav>
         )}
         {f.showLocation && (
-          <div className="flex items-center gap-2 text-[11px] text-zinc-300">
-            <MapPin size={22} className="text-neon" />
-            <div>
-              {f.location}
+          <div className="flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-[11px] text-zinc-300 ring-1 ring-white/10">
+            <MapPin size={22} className="shrink-0 text-neon" />
+            <div className="min-w-max leading-relaxed">
+              <span className="whitespace-nowrap">{f.location}</span>
               {f.locationSub && (
                 <>
                   <br />
-                  <span className="text-zinc-500">{f.locationSub}</span>
+                  <span className="whitespace-nowrap text-zinc-500">{f.locationSub}</span>
                 </>
               )}
             </div>
@@ -232,11 +235,10 @@ export function Footer() {
           </div>
         )}
         {f.showScript && f.scriptLines.length > 0 && (
-          <div className="font-script text-2xl leading-6 text-zinc-300">
+          <div className="shrink-0 py-1 font-script text-2xl leading-8 text-zinc-300">
             {f.scriptLines.map((line, i) => (
-              <span key={i}>
+              <span key={i} className="block whitespace-nowrap">
                 {line}
-                {i < f.scriptLines.length - 1 && <br />}
               </span>
             ))}
           </div>
@@ -297,7 +299,7 @@ function SelectionBar({ onOpen }: { onOpen: () => void }) {
   if (!sel.length) return null;
   return (
     <div className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
-      <div className="flex items-center gap-4 rounded-2xl border border-neon/40 bg-[#070c0e]/95 px-5 py-3 shadow-[0_0_40px_rgba(145,239,77,0.2)] backdrop-blur">
+      <div className="flex items-center gap-4 rounded-2xl border border-neon/40 bg-[#0c1216]/95 px-5 py-3 shadow-[0_0_40px_rgba(145,239,77,0.2)] backdrop-blur">
         <div className="text-sm">
           В подборке: <b className="text-neon">{sel.length}</b>
         </div>
