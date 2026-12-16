@@ -19,6 +19,7 @@ import CatalogEquipmentPicker from "./CatalogEquipmentPicker";
 import { ProductImage } from "./ProductCard";
 import LocationPicker from "./LocationPicker";
 import { formatLocation, useSelectedLocation } from "../locationStore";
+import { downloadProposalPdf } from "../utils/proposalPdf";
 
 export interface CalculatorProps {
   id?: string;
@@ -91,6 +92,7 @@ export default function SetupCalculator({ id = "calculator", className = "" }: C
   const [contact, setContact] = useState("");
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState<{ estimate: EstimateSnapshot; delivered: boolean; leadId: string } | null>(null);
 
@@ -185,15 +187,25 @@ export default function SetupCalculator({ id = "calculator", className = "" }: C
     }
   };
 
-  const downloadEstimate = () => {
+  const downloadEstimate = async () => {
+    if (pdfBusy) return;
     const estimate = submitted?.estimate || snapshot();
-    const file = new Blob([describeEstimate(estimate, comment)], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(file);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `gsetup-estimate-${estimate.createdAt.slice(0, 10)}.txt`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setPdfBusy(true);
+    try {
+      await downloadProposalPdf(estimate, {
+        clientName: name.trim(),
+        contact: contact.trim(),
+        comment,
+        designIncludes: selectedTier?.includes || [],
+        designDuration: selectedTier?.duration || "",
+        products: productMap,
+      });
+    } catch (err) {
+      console.error("GSETUP KP PDF:", err);
+      setError("Не удалось сформировать PDF. Попробуйте ещё раз.");
+    } finally {
+      setPdfBusy(false);
+    }
   };
 
   return (
@@ -222,7 +234,7 @@ export default function SetupCalculator({ id = "calculator", className = "" }: C
             <p className="mt-2 text-[11px] text-zinc-500">Номер заявки: {submitted.leadId}</p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button type="button" onClick={() => setSubmitted(null)} className="btn-outline rounded-lg px-5 py-3 text-xs">Продолжить редактирование</button>
-              <button type="button" onClick={downloadEstimate} className="btn-outline flex items-center gap-2 rounded-lg px-5 py-3 text-xs"><Download size={15} /> Скачать расчёт</button>
+              <button type="button" onClick={downloadEstimate} className="btn-outline flex items-center gap-2 rounded-lg px-5 py-3 text-xs" disabled={pdfBusy}><Download size={15} /> {pdfBusy ? "Готовим PDF…" : "Скачать расчёт (PDF)"}</button>
               <a href={CONFIG.telegram} target="_blank" rel="noreferrer" className="btn-neon flex items-center gap-2 rounded-lg px-5 py-3 text-xs">Связаться <ArrowRight size={15} /></a>
             </div>
           </div>
@@ -339,7 +351,7 @@ export default function SetupCalculator({ id = "calculator", className = "" }: C
                   <textarea maxLength={3000} className="input min-h-20" placeholder="Район, адрес объекта, пожелания к монтажу" aria-label="Комментарий к заявке" value={comment} onChange={(event) => setComment(event.target.value)} />
                   {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
                   <button type="submit" disabled={!hasChoices || busy} className="btn-neon flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3.5 text-xs disabled:opacity-50"><Send size={15} />{busy ? "Сохранение заявки..." : "Отправить оценку как заявку"}</button>
-                  <button type="button" onClick={downloadEstimate} disabled={!hasChoices || !validArea} className="flex w-full items-center justify-center gap-2 py-1 text-[11px] text-zinc-500 hover:text-neon disabled:opacity-40"><Download size={13} /> Скачать предварительный расчёт</button>
+                  <button type="button" onClick={downloadEstimate} disabled={!hasChoices || !validArea || pdfBusy} className="btn-outline flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-xs disabled:opacity-40"><Download size={15} /> {pdfBusy ? "Готовим PDF…" : "Скачать предварительный расчёт (PDF)"}</button>
                   <p className="text-[10px] leading-relaxed text-zinc-500">Нажимая кнопку, вы соглашаетесь на обработку персональных данных.{!CONFIG.leadsEndpoint && " Демо-режим: заявки сохраняются в админке текущего браузера."}</p>
                 </div>
               </div>
