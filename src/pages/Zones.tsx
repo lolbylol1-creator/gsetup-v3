@@ -340,7 +340,7 @@ export default function Zones() {
 
       {selected.length > 0 && (
         <div className="fixed inset-x-0 bottom-4 z-30 flex justify-center px-4 lg:hidden">
-          <div className="flex items-center gap-3 rounded-2xl border border-neon/40 bg-[#070c0e]/95 px-5 py-3 shadow-[0_0_40px_rgba(145,239,77,0.2)]">
+          <div className="flex items-center gap-3 rounded-2xl border border-neon/40 bg-[#0c1216]/95 px-5 py-3 shadow-[0_0_40px_rgba(145,239,77,0.2)]">
             <span className="text-sm">
               Зон: <b className="text-neon">{total}</b>
             </span>
