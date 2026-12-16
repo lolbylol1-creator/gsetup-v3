@@ -1,0 +1,13 @@
+# Зависимости и сборки
+node_modules/
+dist/
+.zcode-site/
+
+# Локальные артефакты
+scripts/kptest/node_modules/
+scripts/kptest/*.mjs
+scripts/kptest/*.pdf
+ref/
+
+# Системные
+.DS_Store
