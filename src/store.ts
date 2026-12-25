@@ -6,6 +6,7 @@ import type { EstimateSnapshot } from "./utils/estimate";
 import type { Location } from "./data/locations";
 import { getSelectedLocation } from "./locationStore";
 import { assetUrl } from "./utils/assets";
+import { hashSecret } from "./utils/security";
 import { normalizeBrandCarousel, type BrandCarouselSettings } from "./data/brands";
 import { normalizeHomeBlocks, type HomeBlock } from "./data/homeBlocks";
 import { normalizeSystemBlock, type SystemBlockSettings } from "./data/systemExperience";
@@ -18,6 +19,7 @@ import {
   SEED_NAV,
   SEED_SOLUTIONS,
   SEED_STATS,
+  normalizeEmployees,
   normalizeFooter,
   type DesignPage,
   type Employee,
@@ -393,13 +395,13 @@ const seedProjects: Project[] = SEED_PROJECTS.map((project, index) => ({
   order: index + 1,
 }));
 
-/** Normalize legacy/local image paths saved before the Vite base-path fixes.
- * "/images/foo.jpg" and "./images/foo.jpg" become absolute URLs based on the
- * current base, while data/blob/http URLs remain unchanged.
+/** Normalize legacy/local image paths saved before the Vite base-path fix.
+ * Values such as /images/foo.jpg become ./images/foo.jpg, while data/blob/http URLs remain unchanged.
  */
 function normalizeStoredAssetPaths<T>(value: T): T {
   if (typeof value === "string") {
-    if (/^\.?\/?images\//i.test(value)) return assetUrl(value.replace(/^\.?\/?/, "/")) as T;
+    if (/^\/images\//i.test(value)) return assetUrl(value) as T;
+    if (/^images\//i.test(value)) return assetUrl(`/${value}`) as T;
     return value;
   }
   if (Array.isArray(value)) return value.map((item) => normalizeStoredAssetPaths(item)) as T;
@@ -438,6 +440,9 @@ function loadDB(): DB {
     loadedLegacy = !current && !!raw;
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<DB>;
+      const normalizedEmployees = normalizeEmployees(parsed.employees);
+      // Если в localStorage остались старые открытые пароли/коды, сохраняем миграцию в хеши.
+      if (JSON.stringify(normalizedEmployees) !== JSON.stringify(parsed.employees)) loadedLegacy = true;
       snapshot = {
         products: Array.isArray(parsed.products) ? parsed.products : seedProducts,
         categories: Array.isArray(parsed.categories) ? parsed.categories : cats,
@@ -462,7 +467,7 @@ function loadDB(): DB {
                   : SEED_HOME_VISUALS.systemImages,
               }
             : SEED_HOME_VISUALS,
-        employees: Array.isArray(parsed.employees) && parsed.employees.length ? parsed.employees : SEED_EMPLOYEES,
+        employees: normalizedEmployees,
         brandCarousel: normalizeBrandCarousel(parsed.brandCarousel),
         homeBlocks: normalizeHomeBlocks(parsed.homeBlocks),
         systemBlock: normalizeSystemBlock(parsed.systemBlock),
@@ -522,7 +527,18 @@ function commitContent(patch: Partial<DB>) {
 export const useDB = () => useSyncExternalStore(subscribe, () => db);
 export const useSelection = () => useSyncExternalStore(subscribe, () => selection);
 
-export const uid = () => Math.random().toString(36).slice(2, 10);
+export const uid = (): string => {
+  const cryptoApi = globalThis.crypto;
+  if (cryptoApi && typeof cryptoApi.randomUUID === "function") {
+    return cryptoApi.randomUUID().replace(/-/g, "").slice(0, 12);
+  }
+  if (cryptoApi && typeof cryptoApi.getRandomValues === "function") {
+    const bytes = new Uint8Array(8);
+    cryptoApi.getRandomValues(bytes);
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+};
 
 export const actions = {
   saveProduct(p: Product) {
@@ -563,7 +579,7 @@ export const actions = {
     persist();
   },
   deleteLead(id: string) {
-    db.leads = db.leads.filter((x) => x.id !== id);
+    db.leads = db.leads.filter((l) => l.id !== id);
     persist();
   },
   resetDemo() {
@@ -602,6 +618,13 @@ export const actions = {
     const list = db.employees ?? [];
     const loginTaken = list.some((x) => x.login.toLowerCase() === item.login.toLowerCase() && x.id !== item.id);
     if (loginTaken) throw new Error(`Логин «${item.login}» уже используется другим сотрудником.`);
+    const existing = list.find((x) => x.id === item.id);
+    if (existing?.role === "admin" && existing.active && !(item.role === "admin" && item.active)) {
+      const activeAdmins = list.filter((x) => x.role === "admin" && x.active).length;
+      if (activeAdmins <= 1) {
+        throw new Error("Нельзя закрыть доступ или сменить роль у последнего активного администратора.");
+      }
+    }
     db.employees = list.some((x) => x.id === item.id)
       ? list.map((x) => (x.id === item.id ? item : x))
       : [...list, item];
@@ -618,7 +641,7 @@ export const actions = {
   resetEmployeePassword(id: string, newPassword: string) {
     const item = (db.employees ?? []).find((x) => x.id === id);
     if (!item) return false;
-    db.employees = (db.employees ?? []).map((x) => (x.id === id ? { ...x, password: newPassword } : x));
+    db.employees = (db.employees ?? []).map((x) => (x.id === id ? { ...x, passwordHash: hashSecret(newPassword) } : x));
     persist();
     return true;
   },
@@ -715,7 +738,12 @@ export const actions = {
     const j = i + dir;
     if (i < 0 || j < 0 || j >= list.length) return;
     [list[i], list[j]] = [list[j], list[i]];
-    db.nav = list.map((item, index) => ({ ...item, order: index + 1 }));
+    db.nav = list.map((x, idx) => ({ ...x, order: idx + 1 }));
+    persist();
+  },
+  /** Сохраняет новый порядок меню целиком (drag&drop в админке). */
+  saveNavOrder(items: NavItem[]) {
+    db.nav = items.map((item, index) => ({ ...item, order: index + 1 }));
     persist();
   },
   resetNav() {
@@ -851,20 +879,34 @@ export const selectionActions = {
 
 export const fmtPrice = (n: number) => (n ? n.toLocaleString("ru-RU") + " ₽" : "По запросу");
 
+const COMPRESSIBLE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
 /** Сжимает загруженное фото до разумного размера для сайта */
 export function compressImage(file: File, maxSide = 1200, quality = 0.82): Promise<string> {
+  if (!COMPRESSIBLE_IMAGE_TYPES.includes(file.type)) {
+    return Promise.reject(new Error("Выберите изображение JPG, PNG или WebP."));
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return Promise.reject(new Error("Размер изображения не должен превышать 10 МБ."));
+  }
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = reject;
+    reader.onerror = () => reject(new Error("Не удалось прочитать файл."));
     reader.onload = () => {
       const img = new Image();
-      img.onerror = reject;
+      img.onerror = () => reject(new Error("Не удалось открыть изображение. Файл повреждён или не поддерживается."));
       img.onload = () => {
         const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
         const c = document.createElement("canvas");
-        c.width = Math.round(img.width * scale);
-        c.height = Math.round(img.height * scale);
-        c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+        c.width = Math.max(1, Math.round(img.width * scale));
+        c.height = Math.max(1, Math.round(img.height * scale));
+        const context = c.getContext("2d");
+        if (!context) {
+          reject(new Error("Браузер не поддерживает обработку изображений."));
+          return;
+        }
+        context.drawImage(img, 0, 0, c.width, c.height);
         resolve(c.toDataURL("image/jpeg", quality));
       };
       img.src = reader.result as string;

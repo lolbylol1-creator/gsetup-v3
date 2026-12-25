@@ -29,11 +29,11 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "../components/Layout";
-import { CONFIG } from "../config";
 import { actions, compressImage, fmtPrice, uid, useDB, type Category, type Employee, type Product, type Project } from "../store";
 import {
   NAV_PAGES,
   NAV_SECTIONS,
+  SEED_DESIGN,
   type DesignPage,
   type DesignSection,
   type NavItem,
@@ -41,6 +41,8 @@ import {
   type Stat,
 } from "../data/siteContent";
 import { formatMoney } from "../utils/estimate";
+import { generatePassword, generateRecoveryCode, hashSecret } from "../utils/security";
+import { isSafeHttpUrl } from "../utils/url";
 import { formatLocation } from "../locationStore";
 import BrandsPanel from "../components/admin/BrandsPanel";
 import HomeBlocksPanel from "../components/admin/HomeBlocksPanel";
@@ -80,7 +82,7 @@ function Login({ onOk }: { onOk: () => void }) {
         onSubmit={(e) => {
           e.preventDefault();
           const employee = actions.findEmployeeByLogin(l);
-          const ok = employee ? employee.active && employee.password === p : l === CONFIG.adminLogin && p === CONFIG.adminPassword;
+          const ok = !!employee && employee.active && !!employee.passwordHash && employee.passwordHash === hashSecret(p);
           if (ok) onOk();
           else setErr(true);
         }}
@@ -100,17 +102,17 @@ function Login({ onOk }: { onOk: () => void }) {
             const login = window.prompt("Восстановление доступа. Укажите логин сотрудника:", "");
             if (login === null) return;
             const employee = actions.findEmployeeByLogin(login);
-            if (!employee) {
+            if (!employee || !employee.active) {
               setErr(true);
               return;
             }
             const code = window.prompt(`Сотрудник: ${employee.name}\nВведите контрольный код:`, "");
             if (code === null) return;
-            if (code.trim() !== employee.recoveryCode) {
+            if (!employee.recoveryCodeHash || hashSecret(code.trim()) !== employee.recoveryCodeHash) {
               setErr(true);
               return;
             }
-            const fresh = Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 6);
+            const fresh = generatePassword(14);
             actions.resetEmployeePassword(employee.id, fresh);
             window.alert(`Новый пароль для «${employee.name}»: ${fresh}\nСохраните его и смените после входа.`);
           }}
@@ -157,7 +159,7 @@ function Panel({ onLogout }: { onLogout: () => void }) {
 
   return (
     <div className="min-h-screen lg:flex">
-      <aside className="border-b border-line bg-[#070c0e] p-4 lg:min-h-screen lg:w-60 lg:border-b-0 lg:border-r">
+      <aside className="border-b border-line bg-[#0c1216] p-4 lg:min-h-screen lg:w-60 lg:border-b-0 lg:border-r">
         <Logo small />
         <div className="font-display mt-3 text-[11px] font-bold uppercase tracking-widest text-neon">Admin</div>
         <p className="mt-3 hidden text-[10px] leading-relaxed text-zinc-600 lg:block">Перетащите раздел, чтобы изменить порядок меню</p>
@@ -435,21 +437,33 @@ function ProductEditor({ initial, onClose }: { initial: Product; onClose: () => 
   const [compat, setCompat] = useState(initial.compat.join(", "));
   const [tags, setTags] = useState(initial.tags.join(", "));
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
   const set = <K extends keyof Product>(k: K, v: Product[K]) => setP((s) => ({ ...s, [k]: v }));
   const split = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
   const upload = async (files: FileList | null) => {
-    if (!files) return;
+    if (!files?.length) return;
     setBusy(true);
-    const out: string[] = [];
-    for (const f of Array.from(files)) out.push(await compressImage(f));
-    setP((s) => ({ ...s, images: [...s.images, ...out] }));
-    setBusy(false);
+    setErr("");
+    try {
+      const out: string[] = [];
+      for (const f of Array.from(files)) out.push(await compressImage(f));
+      setP((s) => ({ ...s, images: [...s.images, ...out] }));
+    } catch (reason) {
+      setErr(reason instanceof Error ? reason.message : "Не удалось загрузить изображение.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const save = (e: FormEvent) => {
     e.preventDefault();
-    actions.saveProduct({ ...p, compat: split(compat), tags: split(tags), specs: p.specs.filter((s) => s.k.trim()) });
+    const manufacturerUrl = p.manufacturerUrl.trim();
+    if (manufacturerUrl && !isSafeHttpUrl(manufacturerUrl)) {
+      setErr("Ссылка на производителя должна начинаться с http:// или https://");
+      return;
+    }
+    actions.saveProduct({ ...p, manufacturerUrl, compat: split(compat), tags: split(tags), specs: p.specs.filter((s) => s.k.trim()) });
     onClose();
   };
 
@@ -607,6 +621,8 @@ function ProductEditor({ initial, onClose }: { initial: Product; onClose: () => 
           </Field>
         </div>
 
+        {err && <p className="text-xs text-red-400">{err}</p>}
+
         <div className="flex justify-end gap-3 border-t border-line pt-5">
           <button type="button" onClick={onClose} className="rounded-lg border border-white/10 px-5 py-2.5 text-xs text-zinc-300">
             Отмена
@@ -711,7 +727,7 @@ function Projects() {
       </div>
       <p className="mt-2 text-xs text-zinc-500">
         Проекты отображаются на главной (до 5 первых) и на странице{" "}
-        <a href="/projects" target="_blank" rel="noreferrer" className="text-neon hover:underline">/projects</a>.
+        <Link to="/projects" target="_blank" rel="noreferrer" className="text-neon hover:underline">/projects</Link>.
       </p>
 
       {list.length === 0 ? (
@@ -785,9 +801,14 @@ function ProjectEditor({ initial, onClose }: { initial: Project; onClose: () => 
 
   const upload = async (files: FileList | null) => {
     if (!files?.length) return;
-    const added: { src: string; alt: string }[] = [];
-    for (const f of Array.from(files)) added.push({ src: await compressImage(f), alt: f.name.replace(/\.[^.]+$/, "") });
-    setP((s) => ({ ...s, gallery: [...s.gallery, ...added] }));
+    setErr("");
+    try {
+      const added: { src: string; alt: string }[] = [];
+      for (const f of Array.from(files)) added.push({ src: await compressImage(f), alt: f.name.replace(/\.[^.]+$/, "") });
+      setP((s) => ({ ...s, gallery: [...s.gallery, ...added] }));
+    } catch (reason) {
+      setErr(reason instanceof Error ? reason.message : "Не удалось загрузить изображение.");
+    }
   };
 
   const save = (e: FormEvent) => {
@@ -943,6 +964,7 @@ function ProjectEditor({ initial, onClose }: { initial: Project; onClose: () => 
 
 function SolutionsPanel() {
   const db = useDB();
+  const [error, setError] = useState("");
   const solutions = [...(db.solutions ?? [])].sort((a, b) => a.order - b.order);
   const stats = [...(db.stats ?? [])].sort((a, b) => a.order - b.order);
 
@@ -959,8 +981,14 @@ function SolutionsPanel() {
 
   const setImage = async (id: string, file: File | undefined) => {
     if (!file) return;
-    const src = await compressImage(file);
-    actions.saveSolution({ ...solutions.find((s) => s.id === id)!, image: src });
+    setError("");
+    try {
+      const src = await compressImage(file);
+      const target = solutions.find((s) => s.id === id);
+      if (target) actions.saveSolution({ ...target, image: src });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Не удалось загрузить изображение.");
+    }
   };
 
   const update = (item: Solution, patch: Partial<Solution>) => actions.saveSolution({ ...item, ...patch });
@@ -977,6 +1005,7 @@ function SolutionsPanel() {
         Решения и цифры отображаются на главной странице. Изображение можно загрузить с компьютера или указать путь, например{" "}
         <code className="text-zinc-400">/images/filename.jpg</code>.
       </p>
+      {error && <div className="mt-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
 
       <div className="mt-5 space-y-3">
         {solutions.map((s, i) => (
@@ -1176,7 +1205,8 @@ function DesignPanel() {
   const handleReset = () => {
     if (confirm("Сбросить блок «Проектирование» к исходным настройкам?")) {
       actions.resetDesign();
-      setDraft(JSON.parse(JSON.stringify(undefined)));
+      setDraft(JSON.parse(JSON.stringify(SEED_DESIGN)));
+      setError("");
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     }
@@ -1316,9 +1346,13 @@ function DesignPanel() {
                   hidden
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
-                    if (file) {
+                    if (!file) return;
+                    setError("");
+                    try {
                       const src = await compressImage(file, 1920, 0.85);
                       updateZone(idx, { image: src });
+                    } catch (reason) {
+                      setError(reason instanceof Error ? reason.message : "Не удалось загрузить изображение.");
                     }
                   }}
                 />
@@ -1368,8 +1402,7 @@ function NavPanel() {
     const destination = next.findIndex((item) => item.id === targetId);
     if (destination < 0) return;
     next.splice(destination + (after ? 1 : 0), 0, moving);
-    db.nav = next.map((item, index) => ({ ...item, order: index + 1 }));
-    actions.saveNav(next[0]);
+    actions.saveNavOrder(next.map((item, index) => ({ ...item, order: index + 1 })));
     setAnnouncement(`Порядок меню обновлён.`);
   };
 
@@ -1541,15 +1574,19 @@ function HomeVisualsPanel() {
   const [busySystem, setBusySystem] = useState(false);
   const [systemPath, setSystemPath] = useState("");
   const [systemAlt, setSystemAlt] = useState("");
+  const [error, setError] = useState("");
 
   if (!visuals) return <div className="card p-8 text-center text-sm text-zinc-500">Нет данных. Обновите страницу.</div>;
 
   const uploadHero = async (file: File | undefined) => {
     if (!file) return;
     setBusyHero(true);
+    setError("");
     try {
       const src = await compressImage(file, 1920, 0.84);
       actions.patchHomeVisuals({ heroImage: src });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Не удалось загрузить изображение.");
     } finally {
       setBusyHero(false);
     }
@@ -1558,6 +1595,7 @@ function HomeVisualsPanel() {
   const uploadSystem = async (files: FileList | null) => {
     if (!files?.length) return;
     setBusySystem(true);
+    setError("");
     try {
       const added: { src: string; alt: string }[] = [];
       for (const f of Array.from(files)) {
@@ -1565,6 +1603,8 @@ function HomeVisualsPanel() {
         added.push({ src, alt: f.name.replace(/\.[^.]+$/, "") });
       }
       actions.patchHomeVisuals({ systemImages: [...visuals.systemImages, ...added] });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Не удалось загрузить изображение.");
     } finally {
       setBusySystem(false);
     }
@@ -1610,6 +1650,7 @@ function HomeVisualsPanel() {
         Первая картинка — широкое фото под шапкой на главной. Ниже — галерея блока «Всё работает как одна система»:
         первое фото используется в интерактивной комнате, остальные доступны как дополнительные визуализации.
       </p>
+      {error && <div className="mt-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
 
       <div className="card mt-5 p-4 md:p-5">
         <h2 className="font-display text-base font-extrabold uppercase">Главная картинка под шапкой</h2>
@@ -1757,38 +1798,67 @@ function HomeVisualsPanel() {
 
 /* ==================== СОТРУДНИКИ ==================== */
 
+type StaffDraft = Employee & { newPassword: string; newRecoveryCode: string };
+
 function StaffPanel() {
   const db = useDB();
   const employees = db.employees ?? [];
-  const [editing, setEditing] = useState<Employee | null>(null);
+  const [editing, setEditing] = useState<StaffDraft | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
 
-  const blank = (): Employee => ({
+  const blank = (): StaffDraft => ({
     id: uid(),
     name: "",
     login: "",
     role: "manager",
-    password: generatePassword(),
-    recoveryCode: generateCode(),
+    passwordHash: "",
+    recoveryCodeHash: "",
     phone: "",
     email: "",
     active: true,
     createdAt: new Date().toISOString(),
+    newPassword: generatePassword(14),
+    newRecoveryCode: generateRecoveryCode(),
   });
+
+  const openEdit = (emp: Employee): StaffDraft => ({ ...emp, newPassword: "", newRecoveryCode: "" });
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!editing) return;
     setError("");
     if (!editing.name.trim() || !editing.login.trim()) return setError("Укажите имя и логин сотрудника.");
-    if (editing.password.length < 6) return setError("Пароль должен содержать не менее 6 символов.");
+    const isNew = !employees.some((x) => x.id === editing.id);
+    const newPassword = editing.newPassword.trim();
+    const newRecoveryCode = editing.newRecoveryCode.trim();
+    if ((isNew || newPassword) && newPassword.length < 8) return setError("Пароль должен содержать не менее 8 символов.");
+    if (isNew && !newRecoveryCode) return setError("Укажите контрольный код восстановления.");
+    const next: Employee = {
+      id: editing.id,
+      name: editing.name.trim(),
+      login: editing.login.trim().toLowerCase(),
+      role: editing.role,
+      passwordHash: newPassword ? hashSecret(newPassword) : editing.passwordHash,
+      recoveryCodeHash: newRecoveryCode ? hashSecret(newRecoveryCode) : editing.recoveryCodeHash,
+      phone: editing.phone,
+      email: editing.email,
+      active: editing.active,
+      createdAt: editing.createdAt,
+    };
+    if (!next.passwordHash) return setError("Укажите пароль сотрудника.");
     try {
-      actions.saveEmployee(editing);
-      setNotice("Сотрудник сохранён");
+      actions.saveEmployee(next);
+      const secrets: string[] = [];
+      if (newPassword) secrets.push(`пароль: ${newPassword}`);
+      if (newRecoveryCode) secrets.push(`контрольный код: ${newRecoveryCode}`);
+      setNotice(
+        `Сотрудник «${next.name}» сохранён.${
+          secrets.length ? ` Новые данные (показываются один раз, сохраните их): ${secrets.join(", ")}.` : ""
+        }`,
+      );
       setEditing(null);
-      setTimeout(() => setNotice(""), 2500);
+      setTimeout(() => setNotice(""), 20000);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Не удалось сохранить сотрудника.");
     }
@@ -1797,15 +1867,15 @@ function StaffPanel() {
   const restore = (emp: Employee) => {
     const code = window.prompt(`Восстановление доступа «${emp.name}».\nВведите контрольный код:`, "");
     if (code === null) return;
-    if (code.trim() !== emp.recoveryCode) {
+    if (!emp.recoveryCodeHash || hashSecret(code.trim()) !== emp.recoveryCodeHash) {
       setError("Контрольный код не совпадает. Доступ не восстановлен.");
       setTimeout(() => setError(""), 3500);
       return;
     }
-    const fresh = generatePassword();
+    const fresh = generatePassword(14);
     actions.resetEmployeePassword(emp.id, fresh);
-    setNotice(`Пароль сотрудника «${emp.name}» сброшен: ${fresh}`);
-    setTimeout(() => setNotice(""), 12000);
+    setNotice(`Пароль сотрудника «${emp.name}» сброшен: ${fresh} (показывается один раз, сохраните его)`);
+    setTimeout(() => setNotice(""), 20000);
   };
 
   return (
@@ -1817,8 +1887,9 @@ function StaffPanel() {
         </button>
       </div>
       <p className="mt-2 text-xs leading-relaxed text-zinc-500">
-        Учётные данные хранятся в базе сайта. Контрольный код нужен, чтобы восстановить пароль, если сотрудник его забыл.
-        В рабочей версии пароли должны храниться в виде хеша на сервере.
+        Пароли и контрольные коды хранятся только в виде SHA-256 хешей и не показываются повторно — сохраните их сразу
+        после создания или смены. Контрольный код нужен, чтобы восстановить пароль, если сотрудник его забыл.
+        В рабочей версии авторизация должна проверяться на сервере.
       </p>
 
       {notice && <div className="mt-4 rounded-lg border border-neon/40 bg-neon/10 px-4 py-3 text-xs text-neon">{notice}</div>}
@@ -1839,17 +1910,18 @@ function StaffPanel() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-1 text-zinc-400">
-                <button
-                  type="button"
-                  onClick={() => setShowSecrets((s) => ({ ...s, [emp.id]: !s[emp.id] }))}
-                  className="rounded-lg px-2 py-1 text-[10px] hover:bg-white/5 hover:text-neon"
-                >
-                  {showSecrets[emp.id] ? "Скрыть пароль" : "Показать пароль"}
-                </button>
-                <IconBtn title="Изменить" onClick={() => setEditing(emp)}><Pencil size={16} /></IconBtn>
+                <IconBtn title="Изменить" onClick={() => setEditing(openEdit(emp))}><Pencil size={16} /></IconBtn>
                 <IconBtn
                   title={emp.active ? "Закрыть доступ" : "Открыть доступ"}
-                  onClick={() => actions.saveEmployee({ ...emp, active: !emp.active })}
+                  onClick={() => {
+                    try {
+                      actions.saveEmployee({ ...emp, active: !emp.active });
+                      setError("");
+                    } catch (reason) {
+                      setError(reason instanceof Error ? reason.message : "Не удалось изменить доступ сотрудника.");
+                      setTimeout(() => setError(""), 3500);
+                    }
+                  }}
                 >
                   {emp.active ? <EyeOff size={16} /> : <Eye size={16} />}
                 </IconBtn>
@@ -1870,22 +1942,9 @@ function StaffPanel() {
                 </IconBtn>
               </div>
             </div>
-            {showSecrets[emp.id] && (
-              <div className="mt-3 grid gap-2 rounded-lg border border-line bg-black/30 p-3 text-[11px] sm:grid-cols-2">
-                <div>
-                  <span className="text-zinc-500">Логин:</span> <b className="text-zinc-200">{emp.login}</b>
-                </div>
-                <div>
-                  <span className="text-zinc-500">Пароль:</span> <b className="text-zinc-200">{emp.password}</b>
-                </div>
-                <div>
-                  <span className="text-zinc-500">Контрольный код:</span> <b className="text-zinc-200">{emp.recoveryCode}</b>
-                </div>
-                <div>
-                  <span className="text-zinc-500">Создан:</span> <b className="text-zinc-200">{new Date(emp.createdAt).toLocaleDateString("ru-RU")}</b>
-                </div>
-              </div>
-            )}
+            <div className="mt-3 text-[11px] text-zinc-500">
+              Логин: <b className="text-zinc-300">{emp.login}</b> · создан: {new Date(emp.createdAt).toLocaleDateString("ru-RU")} · пароль хранится в виде хеша
+            </div>
           </div>
         ))}
       </div>
@@ -1906,11 +1965,22 @@ function StaffPanel() {
                 onChange={(e) => setEditing({ ...editing, login: e.target.value.toLowerCase().replace(/\s+/g, "-") })}
               />
             </Field>
-            <Field label="Пароль">
-              <input className="input" value={editing.password} onChange={(e) => setEditing({ ...editing, password: e.target.value })} />
+            <Field label={employees.some((x) => x.id === editing.id) ? "Новый пароль (пусто — не менять)" : "Пароль"}>
+              <input
+                className="input"
+                autoComplete="new-password"
+                placeholder="Минимум 8 символов"
+                value={editing.newPassword}
+                onChange={(e) => setEditing({ ...editing, newPassword: e.target.value })}
+              />
             </Field>
-            <Field label="Контрольный код восстановления">
-              <input className="input" value={editing.recoveryCode} onChange={(e) => setEditing({ ...editing, recoveryCode: e.target.value })} />
+            <Field label={employees.some((x) => x.id === editing.id) ? "Новый контрольный код (пусто — не менять)" : "Контрольный код восстановления"}>
+              <input
+                className="input"
+                placeholder="GSETUP-0000-0000"
+                value={editing.newRecoveryCode}
+                onChange={(e) => setEditing({ ...editing, newRecoveryCode: e.target.value })}
+              />
             </Field>
             <Field label="Роль">
               <select className="input" value={editing.role} onChange={(e) => setEditing({ ...editing, role: e.target.value as Employee["role"] })}>
@@ -1940,8 +2010,11 @@ function StaffPanel() {
             <button type="button" onClick={() => setEditing(null)} className="rounded-lg border border-white/10 px-5 py-2.5 text-xs text-zinc-300">
               Отмена
             </button>
-            <button type="button" onClick={() => setEditing({ ...editing, password: generatePassword() })} className="btn-outline rounded-lg px-5 py-2.5 text-xs">
+            <button type="button" onClick={() => setEditing({ ...editing, newPassword: generatePassword(14) })} className="btn-outline rounded-lg px-5 py-2.5 text-xs">
               Сгенерировать пароль
+            </button>
+            <button type="button" onClick={() => setEditing({ ...editing, newRecoveryCode: generateRecoveryCode() })} className="btn-outline rounded-lg px-5 py-2.5 text-xs">
+              Сгенерировать код
             </button>
             <button className="btn-neon rounded-lg px-6 py-2.5 text-xs">Сохранить</button>
           </div>
@@ -1949,20 +2022,12 @@ function StaffPanel() {
       )}
 
       <div className="card mt-5 p-4 text-[11px] leading-relaxed text-zinc-500">
-        <b className="text-yellow-300">Важно.</b> Сейчас данные и пароли хранятся локально в браузере — это удобно для
-        настройки сайта, но небезопасно для рабочего режима. Перед запуском подключите серверную авторизацию и базу
-        данных, где пароли хранятся хешем.
+        <b className="text-yellow-300">Важно.</b> Сейчас данные и хеши паролей хранятся локально в браузере — это удобно для
+        настройки сайта, но небезопасно для рабочего режима: клиентскую админку можно обойти без пароля. Перед запуском
+        подключите серверную авторизацию и базу данных.
       </div>
     </div>
   );
-}
-
-function generatePassword() {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-  return Array.from({ length: 10 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join("");
-}
-function generateCode() {
-  return `GSETUP-${Math.floor(1000 + Math.random() * 9000)}`;
 }
 
 /* ==================== ЗАЯВКИ ==================== */

@@ -45,7 +45,7 @@ export default function Mounting() {
   return (
     <main>
       {/* Hero Header */}
-      <section className="border-b border-line bg-gradient-to-b from-[#101f16] via-[#0a0f13] to-[#0a0f13]">
+      <section className="border-b border-line bg-gradient-to-b from-[#0a170f] via-[#05080a] to-[#05080a]">
         <div className="mx-auto max-w-[1280px] px-4 py-8 md:px-6 md:py-14">
           <nav className="text-xs text-zinc-500" aria-label="Навигационная цепочка">
             <Link to="/" className="hover:text-neon">
@@ -181,7 +181,7 @@ export default function Mounting() {
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
               <input
                 type="text"
-                className="input !pl-10 text-xs"
+                className="input pl-9 text-xs"
                 placeholder="Поиск услуги или оборудования (например: Govee, профиль, кабель, ТВ)…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -327,7 +327,7 @@ export default function Mounting() {
       </section>
 
       {/* Bottom CTA */}
-      <section className="border-t border-line bg-gradient-to-r from-[#0c1a10] via-[#0a0f13] to-[#0c1a10]">
+      <section className="border-t border-line bg-gradient-to-r from-[#07110b] via-[#05080a] to-[#07110b]">
         <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-6 px-4 py-10 md:px-6 lg:flex-row lg:items-center">
           <div>
             <h2 className="font-display text-2xl font-extrabold uppercase md:text-3xl">

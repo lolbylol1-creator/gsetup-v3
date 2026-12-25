@@ -49,7 +49,7 @@ export default function CatalogEquipmentPicker({ selectedIds, onToggle, onClose 
     <dialog
       ref={dialogRef}
       aria-labelledby="catalog-picker-title"
-      className="fixed inset-0 m-auto h-[96dvh] max-h-[96dvh] w-[98vw] max-w-[1700px] overflow-hidden rounded-xl border border-line bg-[#0d1317] p-0 text-zinc-200 backdrop:bg-black/85"
+      className="fixed inset-0 m-auto h-[96dvh] max-h-[96dvh] w-[98vw] max-w-[1700px] overflow-hidden rounded-xl border border-line bg-[#080d0f] p-0 text-zinc-200 backdrop:bg-black/85"
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => {
         if (event.target !== event.currentTarget) return;
@@ -69,7 +69,7 @@ export default function CatalogEquipmentPicker({ selectedIds, onToggle, onClose 
         <div className="shrink-0 space-y-3 border-b border-line p-4 sm:px-6">
           <div className="relative">
             <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-            <input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} className="input !pl-10" placeholder="Название, бренд или артикул" aria-label="Поиск оборудования" />
+            <input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} className="input pl-10" placeholder="Название, бренд или артикул" aria-label="Поиск оборудования" />
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <select value={category} onChange={(event) => setCategory(event.target.value)} className="input min-w-0 sm:!w-auto" aria-label="Категория оборудования">

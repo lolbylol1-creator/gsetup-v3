@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Plus, Save, Trash2, MoveUp, MoveDown } from "lucide-react";
 import { actions, uid, useDB } from "../../store";
 import { normalizeFooter, type FooterIcon, type FooterSettings, type FooterSocial } from "../../data/siteContent";
+import { isSafeContactUrl } from "../../utils/url";
 
 const ICON_OPTIONS: { value: FooterIcon; label: string }[] = [
   { value: "youtube", label: "YouTube" },
@@ -68,10 +69,10 @@ export default function FooterPanel() {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     setError("");
-    // Validate social URLs (allow empty or start with http/https or tel:)
+    // Допускаем пустую строку, http(s)://, tel: и mailto: — остальные схемы отклоняем.
     for (const s of draft.social) {
-      if (s.url && !/^(https?:\/\/|tel:|mailto:)/i.test(s.url)) {
-        setError(`Некорректная ссылка: ${s.url}`);
+      if (s.url && !isSafeContactUrl(s.url)) {
+        setError(`Некорректная ссылка: ${s.url}. Используйте https://, http://, tel: или mailto:.`);
         return;
       }
     }

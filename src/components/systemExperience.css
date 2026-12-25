@@ -192,7 +192,7 @@
   min-height: 330px;
   background:
     radial-gradient(circle at 15% 20%, rgba(145,239,77,.13), transparent 34%),
-    linear-gradient(135deg, #0c1712 0%, #0b1014 52%, #0a0f13 100%);
+    linear-gradient(135deg, #07100d 0%, #060a0d 52%, #05080a 100%);
   box-shadow: 0 24px 70px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.03);
 }
 .system-system-hero-copy {
@@ -258,8 +258,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, #0c1712f5 0%, #0c171266 22%, transparent 55%),
-    linear-gradient(0deg, #0a0f13dd 0%, transparent 42%),
+    linear-gradient(90deg, #07100df5 0%, #07100d66 22%, transparent 55%),
+    linear-gradient(0deg, #05080add 0%, transparent 42%),
     radial-gradient(circle at 70% 45%, transparent 0 28%, rgba(5,8,10,.2) 72%);
   pointer-events: none;
 }
@@ -319,7 +319,7 @@
   .system-system-hero { grid-template-columns: 1fr; }
   .system-system-hero-copy { padding: 24px; }
   .system-system-hero-media { min-height: 260px; }
-  .system-system-hero-overlay { background: linear-gradient(0deg, #0a0f13f0 0%, transparent 65%); }
+  .system-system-hero-overlay { background: linear-gradient(0deg, #05080af0 0%, transparent 65%); }
 }
 @media (max-width: 640px) {
   .system-system-hero { border-radius: 12px; }
@@ -331,204 +331,4 @@
   .system-system-hero-stats { right: 10px; bottom: 10px; gap: 5px; }
   .system-system-hero-stats div { min-width: 54px; padding: 7px 7px 6px; }
   .system-system-hero-stats strong { font-size: 15px; }
-}
-
-/* ===================== INTERACTIVE 3D ROOM ===================== */
-
-.r3d-perspective {
-  position: absolute;
-  inset: 0;
-  perspective: 1500px;
-  perspective-origin: 50% 40%;
-}
-
-.r3d-scene {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 0;
-  height: 0;
-  transform-style: preserve-3d;
-  /* Держим сцену стабильным композитным слоем: скролл страницы и мелкие
-     ре-рендеры не пере-растеризуют 3D-поддерево. */
-  will-change: transform;
-}
-
-.r3d-viewport {
-  contain: layout paint;
-}
-
-.r3d-face {
-  position: absolute;
-  left: 0;
-  top: 0;
-  transform-origin: 50% 50%;
-  transition: opacity 0.3s ease;
-}
-
-.r3d-pulse {
-  position: absolute;
-  inset: 0;
-  border: 1.5px solid;
-  border-radius: 50%;
-  animation: r3dPulse 2.4s ease-out infinite;
-}
-
-@keyframes r3dPulse {
-  0% { opacity: 0.9; transform: scale(0.55); }
-  70% { opacity: 0; transform: scale(1.25); }
-  100% { opacity: 0; transform: scale(1.25); }
-}
-
-.r3d-vignette {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(115% 95% at 50% 42%, transparent 55%, rgba(2, 6, 8, 0.55) 100%);
-}
-
-.r3d-hint {
-  position: absolute;
-  left: 12px;
-  bottom: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 9px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 7px;
-  /* Сплошной фон вместо backdrop-filter: blur висит поверх 3D-слоёв и
-     принуждает новый render pass на каждый кадр вращения и скролла. */
-  background: rgba(3, 9, 12, 0.88);
-  color: #9fb0b6;
-  font-size: 10px;
-  letter-spacing: 0.02em;
-  pointer-events: none;
-  z-index: 5;
-}
-
-.r3d-viewctl {
-  position: absolute;
-  right: 12px;
-  bottom: 10px;
-  display: flex;
-  gap: 6px;
-  z-index: 5;
-}
-.r3d-viewctl button {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 7px;
-  background: rgba(3, 9, 12, 0.88);
-  color: #aebdc2;
-  transition: color 150ms, border-color 150ms;
-}
-.r3d-viewctl button:hover { color: #91EF4D; border-color: rgba(145, 239, 77, 0.4); }
-.r3d-viewctl button:focus-visible { outline: 2px solid #91EF4D; outline-offset: 1px; }
-
-.r3d-badge-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.r3d-wall-brand {
-  font-family: var(--font-display);
-  font-size: 36px;
-  font-weight: 900;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: rgba(145, 239, 77, 0.14);
-  text-shadow: 0 0 18px rgba(145, 239, 77, 0.12);
-  user-select: none;
-}
-
-.r3d-badge-pos {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-.r3d-badge {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1.5px solid;
-  border-radius: 50%;
-  background: rgba(10, 22, 28, 0.92);
-  cursor: pointer;
-  pointer-events: auto;
-  transition: box-shadow 200ms, border-color 200ms, background 200ms;
-}
-.r3d-badge.is-on { box-shadow: 0 0 14px var(--badge-color), 0 0 34px color-mix(in srgb, var(--badge-color) 45%, transparent); }
-.r3d-badge.is-selected { box-shadow: 0 0 18px var(--badge-color), 0 0 44px color-mix(in srgb, var(--badge-color) 55%, transparent); }
-.r3d-badge.is-calibration { animation: r3dCalibration 1.6s ease-in-out infinite; }
-@keyframes r3dCalibration {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(145, 239, 77, 0.55); }
-  50% { box-shadow: 0 0 0 6px rgba(145, 239, 77, 0); }
-}
-.r3d-badge:focus-visible { outline: 2px solid #91EF4D; outline-offset: 2px; }
-
-.r3d-badge-number {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  color: #000;
-  font-family: var(--font-display);
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.r3d-badge-label {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 4px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 6px;
-  background: rgba(4, 10, 13, 0.92);
-  color: #fff;
-  font-family: var(--font-display);
-  font-size: 10px;
-  font-weight: 700;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-/* Пауза «дыхания» зон и micro-переходов, пока сцену тащат: весь кадровый
-   бюджет уходит на вращение 3D-слоёв, а не на пульсирующие кольца. */
-.r3d-viewport.is-dragging .r3d-pulse { animation-play-state: paused; }
-.r3d-viewport.is-dragging .r3d-face { transition: none; }
-
-/* Пауза ВСЕХ анимаций блока на время скролла (класс вешает SystemExperience
-   через rAF-throttled scroll listener). Пульсирующие кольца внутри
-   preserve-3d иначе инвалидируют весь 3D-контекст каждый кадр — на телефонах
-   именно это роняет FPS при прокрутке мимо/сквозь блок. Через 220 мс после
-   остановки скролла анимации продолжаются с того же места. */
-.system-poster-container.is-scrolling,
-.system-poster-container.is-scrolling *,
-.system-poster-container.is-scrolling *::before,
-.system-poster-container.is-scrolling *::after {
-  animation-play-state: paused !important;
-}
-
-@media (hover: none) {
-  .r3d-hint-wheel { display: none; }
-}
-
-@media (max-width: 640px) {
-  .r3d-badge { width: 28px; height: 28px; }
-  .r3d-badge-number { width: 21px; height: 21px; font-size: 10px; }
-  .r3d-hint { left: 8px; bottom: 8px; padding: 5px 7px; font-size: 9px; }
-  .r3d-viewctl { right: 8px; bottom: 8px; }
-  .r3d-viewctl button { width: 26px; height: 26px; }
 }

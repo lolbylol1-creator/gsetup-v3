@@ -12,6 +12,7 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Maximize, Minimize, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { cn } from "../utils/cn";
+import { isSafeMediaUrl } from "../utils/url";
 
 export interface GalleryImage {
   src: string;
@@ -208,7 +209,9 @@ function ImageViewer({ viewer, onClose, onMove }: {
               <div className="max-w-sm text-center">
                 <p className="text-zinc-300">Не удалось загрузить изображение.</p>
                 <p className="mt-2 text-sm text-zinc-500">Проверьте соединение или откройте исходный файл.</p>
-                <a href={image.src} target="_blank" rel="noreferrer" className="mt-4 inline-block text-sm text-neon underline">Открыть исходное изображение</a>
+                {isSafeMediaUrl(image.src) && (
+                  <a href={image.src} target="_blank" rel="noreferrer" className="mt-4 inline-block text-sm text-neon underline">Открыть исходное изображение</a>
+                )}
               </div>
             ) : (
               <img

@@ -1,4 +1,6 @@
 import { assetUrl } from "../utils/assets";
+import { hashSecret } from "../utils/security";
+import { isSafeContactUrl } from "../utils/url";
 import type { GalleryImage } from "../components/ImageViewer";
 
 export interface Solution {
@@ -85,8 +87,10 @@ export interface Employee {
   name: string;
   login: string;
   role: EmployeeRole;
-  password: string;
-  recoveryCode: string;
+  /** SHA-256 хеш пароля (см. src/utils/security.ts), открытый пароль не хранится. */
+  passwordHash: string;
+  /** SHA-256 хеш контрольного кода восстановления. */
+  recoveryCodeHash: string;
   phone: string;
   email: string;
   active: boolean;
@@ -299,7 +303,13 @@ export function normalizeFooter(input: unknown): FooterSettings {
     social: Array.isArray(raw.social) && raw.social.length
       ? raw.social
           .filter((s): s is FooterSocial => !!s && typeof s.id === "string" && FOOTER_ICONS.includes(s.icon))
-          .map((s) => ({ id: s.id, icon: s.icon, label: typeof s.label === "string" ? s.label : "", url: typeof s.url === "string" ? s.url.trim() : "" }))
+          .map((s) => ({
+            id: s.id,
+            icon: s.icon,
+            label: typeof s.label === "string" ? s.label : "",
+            // Не пропускаем javascript:/data: и прочие опасные схемы из localStorage.
+            url: typeof s.url === "string" && isSafeContactUrl(s.url) ? s.url.trim() : "",
+          }))
       : SEED_FOOTER.social,
     showSocial: typeof raw.showSocial === "boolean" ? raw.showSocial : SEED_FOOTER.showSocial,
     scriptLines: Array.isArray(raw.scriptLines) ? raw.scriptLines.filter((l): l is string => typeof l === "string") : SEED_FOOTER.scriptLines,
@@ -308,21 +318,76 @@ export function normalizeFooter(input: unknown): FooterSettings {
   };
 }
 
-// Демо-доступ администратора. В рабочей версии пароли хранятся в хеше на сервере.
+// Демо-доступ администратора: в коде хранятся только SHA-256 хеши пароля и контрольного кода.
+// В рабочей версии авторизация и пароли должны проверяться на сервере.
 export const SEED_EMPLOYEES: Employee[] = [
   {
     id: "emp-admin",
     name: "Администратор",
     login: "admin",
     role: "admin",
-    password: "gsetup2025",
-    recoveryCode: "GSETUP-2025",
+    passwordHash: "b40930d8d984d97cd8e735537c36074571c45873d0a1365dd38eb3b4d612b9e1",
+    recoveryCodeHash: "78b0fef329e4d66dca8488e2fe7f805c22e5d9c78456423f971d78b354a773f8",
     phone: "+7 (921) 972-90-01",
     email: "info@gsetup.ru",
     active: true,
     createdAt: "2025-01-01T09:00:00.000Z",
   },
 ];
+
+// SHA-256 хеши прежних демо-учётных данных администратора (сами значения в коде не хранятся).
+const LEGACY_DEFAULT_PASSWORD_HASH = "a6baec55971236725bf1f085990fc6c99e45dc9f91b82b78d4c287a601147752";
+const LEGACY_DEFAULT_RECOVERY_CODE_HASH = "7cb56e7acdd4cbbcbf1d9068dde6079449cde34e104d487cecb7224b4f293707";
+
+/**
+ * Приводит список сотрудников из localStorage к актуальному формату.
+ * Старые записи с открытыми password/recoveryCode автоматически переводятся в хеши,
+ * а дефолтный администратор прежней версии — на актуальные учётные данные из SEED_EMPLOYEES.
+ */
+export function normalizeEmployees(input: unknown): Employee[] {
+  if (!Array.isArray(input) || !input.length) return SEED_EMPLOYEES;
+  const seedAdmin = SEED_EMPLOYEES[0];
+  const result: Employee[] = [];
+  const seen = new Set<string>();
+  for (const raw of input) {
+    if (!raw || typeof raw !== "object") continue;
+    const item = raw as Partial<Employee> & { password?: string; recoveryCode?: string };
+    if (typeof item.id !== "string" || typeof item.login !== "string" || seen.has(item.id)) continue;
+    seen.add(item.id);
+    const login = item.login.trim();
+    const role = item.role === "admin" || item.role === "manager" || item.role === "installer" ? item.role : "manager";
+    let passwordHash =
+      typeof item.passwordHash === "string" && item.passwordHash
+        ? item.passwordHash
+        : typeof item.password === "string"
+          ? hashSecret(item.password)
+          : "";
+    let recoveryCodeHash =
+      typeof item.recoveryCodeHash === "string" && item.recoveryCodeHash
+        ? item.recoveryCodeHash
+        : typeof item.recoveryCode === "string"
+          ? hashSecret(item.recoveryCode)
+          : "";
+    // Старый дефолтный админ (в т. ч. уже смигрировавший в хеш) получает новые учётные данные.
+    if (login.toLowerCase() === seedAdmin.login && role === "admin") {
+      if (passwordHash === LEGACY_DEFAULT_PASSWORD_HASH) passwordHash = seedAdmin.passwordHash;
+      if (recoveryCodeHash === LEGACY_DEFAULT_RECOVERY_CODE_HASH) recoveryCodeHash = seedAdmin.recoveryCodeHash;
+    }
+    result.push({
+      id: item.id,
+      name: typeof item.name === "string" ? item.name : "",
+      login,
+      role,
+      passwordHash,
+      recoveryCodeHash,
+      phone: typeof item.phone === "string" ? item.phone : "",
+      email: typeof item.email === "string" ? item.email : "",
+      active: item.active !== false,
+      createdAt: typeof item.createdAt === "string" ? item.createdAt : new Date().toISOString(),
+    });
+  }
+  return result.length ? result : SEED_EMPLOYEES;
+}
 
 export const NAV_SECTIONS: { id: string; title: string; hint: string }[] = [
   { id: "solutions", title: "Наши решения", hint: "Карточки услуг на главной" },

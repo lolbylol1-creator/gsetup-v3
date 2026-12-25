@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import {
   Armchair,
@@ -30,7 +30,6 @@ import {
   type SystemZoneId,
 } from "../data/systemExperience";
 import SystemRoomVisual from "./SystemRoomVisual";
-import { YandexStationGraphic } from "./AliceLogo";
 import { assetUrl } from "../utils/assets";
 import "./systemExperience.css";
 
@@ -69,39 +68,6 @@ export default function SystemExperience({ previewSettings }: { previewSettings?
   const [selectedZoneId, setSelectedZoneId] = useState<SystemZoneId>("gaming");
   const [phoneBrightness, setPhoneBrightness] = useState<number>(85);
   const [phoneColor, setPhoneColor] = useState<string>("#91EF4D");
-  const sectionRef = useRef<HTMLElement>(null);
-
-  /*
-   * Пока блок скроллится, все его CSS-анимации (пульсирующие кольца зон в
-   * 3D-сцене, пины плана) ставятся на паузу классом is-scrolling — прямой
-   * classList, без ре-рендеров. Анимации внутри preserve-3d инвалидируют
-   * 3D-контекст на каждый кадр и вынуждают main-thread перерисовку всего
-   * дерева слоёв во время скролла — главный источник лагов на телефонах.
-   * Через 220 мс после последнего события скролла анимации продолжаются
-   * с того же места (animation-play-state, не сброс прогресса).
-   */
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el) return;
-    let timer: number | undefined;
-    let raf = 0;
-    const onScroll = () => {
-      if (!raf) {
-        raf = requestAnimationFrame(() => {
-          raf = 0;
-          el.classList.add("is-scrolling");
-        });
-      }
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => el.classList.remove("is-scrolling"), 220);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.clearTimeout(timer);
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, []);
 
   const selectedZone = zones.find((z) => z.id === selectedZoneId) || zones[0];
   const activeCount = zones.filter((z) => isZoneActive(lighting[z.id])).length;
@@ -203,7 +169,6 @@ export default function SystemExperience({ previewSettings }: { previewSettings?
 
   return (
     <section
-      ref={sectionRef}
       id="system"
       className="system-poster-container scroll-mt-20 border-y border-line bg-[#05090b] py-10 md:py-16"
     >
@@ -226,10 +191,8 @@ export default function SystemExperience({ previewSettings }: { previewSettings?
               </div>
             </div>
 
-            {/* Master control. На телефоне уезжает на отдельную строку под
-                заголовок — иначе flex сжимает бейдж до min-content и текст
-                «СВЕТ. АТМОСФЕРА. ТЕХНОЛОГИИ.» встаёт столбиком по словам. */}
-            <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+            {/* Master control */}
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={toggleAll}
@@ -401,63 +364,115 @@ export default function SystemExperience({ previewSettings }: { previewSettings?
 
         {/* ===================== 4-PANEL INFOGRAPHIC GRID ===================== */}
         <div className="system-poster-infographics mt-8 grid gap-5 lg:grid-cols-4">
-          {/* PANEL 1: Zone legend — the interactive plan of light zones */}
+          {/* PANEL 1: Top-down Floor Plan */}
           <div className="card flex flex-col justify-between overflow-hidden p-5">
             <div>
               <div className="text-[10px] font-black uppercase tracking-[0.2em] text-neon">
                 ПЛАН РАЗМЕЩЕНИЯ ПОДСВЕТКИ
               </div>
-              <div className="font-display text-xs font-extrabold uppercase text-zinc-400">Все зоны помещения</div>
+              <div className="font-display text-xs font-extrabold uppercase text-zinc-400">Вид сверху</div>
 
-              {/* Interactive zone list synced with the 3D model */}
-              <div className="mt-4 space-y-2">
-                {zones.map((zone) => {
-                  const active = isZoneActive(lighting[zone.id]);
-                  const selected = selectedZoneId === zone.id;
-                  const color = lighting[zone.id]?.color || zone.defaultColor;
-                  return (
-                    <button
-                      key={zone.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => toggleZone(zone.id)}
-                      className={`flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all ${
-                        selected
-                          ? "border-neon/70 bg-neon/10"
-                          : active
-                            ? "border-white/20 bg-white/5 hover:border-white/30"
-                            : "border-line bg-black/30 opacity-70 hover:opacity-100"
-                      }`}
-                      style={active ? { boxShadow: `inset 3px 0 0 ${color}` } : undefined}
-                    >
-                      <span
-                        className="grid h-7 w-7 shrink-0 place-items-center rounded-full font-display text-xs font-black text-black"
-                        style={{ backgroundColor: active ? color : "#3d4d55" }}
-                      >
-                        {zone.number}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-display text-[11px] font-bold text-white">{zone.badgeLabel}</span>
-                        <span className="block truncate text-[9px] text-zinc-500">{zone.equipmentName}</span>
-                      </span>
-                      <span
-                        className={`h-2 w-2 shrink-0 rounded-full transition ${active ? "" : "bg-zinc-700"}`}
-                        style={active ? { background: color, boxShadow: `0 0 8px ${color}` } : undefined}
+              {/* Architectural Top-Down Mini Map */}
+              <div className="relative mt-4 aspect-square w-full overflow-hidden rounded-xl border border-white/10 bg-[#04080a] p-2">
+                <svg viewBox="0 0 300 300" className="h-full w-full select-none">
+                  <defs>
+                    <filter id="planGlow" x="-30%" y="-30%" width="160%" height="160%">
+                      <feGaussianBlur stdDeviation="3" />
+                    </filter>
+                  </defs>
+
+                  {/* Room outer perimeter & walls */}
+                  <rect x="25" y="25" width="250" height="250" fill="#060f13" stroke="#25353d" strokeWidth="3" rx="4" />
+                  {/* Doorway opening */}
+                  <path d="M25 210 L25 255" stroke="#060f13" strokeWidth="5" />
+                  <path d="M25 210 A45 45 0 0 1 70 255" fill="none" stroke="#3b525f" strokeWidth="1" strokeDasharray="3 3" />
+
+                  {/* Gaming desk & monitors (Zone 1) */}
+                  <rect x="70" y="115" width="90" height="42" fill="#0b171c" stroke="#31434c" strokeWidth="1.5" rx="3" />
+                  <path d="M80 120 L150 120" stroke="#48606d" strokeWidth="2.5" />
+                  <circle cx="115" cy="148" r="12" fill="#132228" stroke="#31434c" strokeWidth="1" />
+
+                  {/* Shelves & cabinets behind desk (Zone 2) */}
+                  <rect x="35" y="45" width="70" height="60" fill="#091418" stroke="#2c3c45" strokeWidth="1" />
+                  <line x1="35" y1="65" x2="105" y2="65" stroke="#25353d" strokeWidth="1" />
+                  <line x1="35" y1="85" x2="105" y2="85" stroke="#25353d" strokeWidth="1" />
+
+                  {/* TV media console & screen (Zone 4 & 5) */}
+                  <rect x="235" y="95" width="30" height="90" fill="#0b171c" stroke="#31434c" strokeWidth="1.5" rx="3" />
+                  <line x1="240" y1="105" x2="240" y2="175" stroke="#4a6370" strokeWidth="3" />
+
+                  {/* Sofa lounge (Zone 7) */}
+                  <rect x="95" y="185" width="110" height="55" fill="#0e1a20" stroke="#31434c" strokeWidth="1.5" rx="6" />
+                  <rect x="100" y="218" width="100" height="18" fill="#14242c" rx="3" />
+
+                  {/* Glowing LED contours per active zone */}
+                  {zones.map((zone) => {
+                    const active = isZoneActive(lighting[zone.id]);
+                    const color = lighting[zone.id]?.color || zone.defaultColor;
+                    if (!active || !zone.planPath) return null;
+
+                    return (
+                      <path
+                        key={`plan-light-${zone.id}`}
+                        d={zone.planPath}
+                        fill="none"
+                        stroke={color}
+                        strokeWidth="3.5"
+                        strokeLinecap="round"
+                        filter="url(#planGlow)"
+                        style={{ mixBlendMode: "screen" }}
                       />
-                    </button>
-                  );
-                })}
+                    );
+                  })}
+
+                  {/* Interactive zone pins on map */}
+                  {zones.map((zone) => {
+                    const active = isZoneActive(lighting[zone.id]);
+                    const color = lighting[zone.id]?.color || zone.defaultColor;
+                    const isSelected = selectedZoneId === zone.id;
+                    const [px, py] = zone.planPos;
+
+                    return (
+                      <g
+                        key={`pin-${zone.id}`}
+                        onClick={() => toggleZone(zone.id)}
+                        className="cursor-pointer transition-transform hover:scale-125"
+                      >
+                        <circle
+                          cx={px}
+                          cy={py}
+                          r={isSelected ? 10 : 8}
+                          fill={active ? color : "#1a252b"}
+                          stroke="#ffffff"
+                          strokeWidth={isSelected ? 2 : 1}
+                          filter={active ? "url(#planGlow)" : undefined}
+                        />
+                        <text
+                          x={px}
+                          y={py + 3.5}
+                          textAnchor="middle"
+                          fill={active ? "#041108" : "#8ea1ab"}
+                          fontSize="9"
+                          fontWeight="bold"
+                          fontFamily="sans-serif"
+                        >
+                          {zone.number}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
               </div>
             </div>
 
             <div className="mt-4 border-t border-line/60 pt-3 text-[11px] text-zinc-400">
-              Нажмите на зону, чтобы включить или выключить её на 3D-модели. Кнопки на самой модели можно перестроить в админке.
+              Нажмите на номер зоны на плане, чтобы включить/выключить соответствующую подсветку.
             </div>
           </div>
 
           {/* PANEL 2: Equipment List for Zones */}
-          <div className="card flex flex-col overflow-hidden p-5">
-            <div className="flex min-h-0 flex-1 flex-col">
+          <div className="card flex flex-col justify-between overflow-hidden p-5">
+            <div>
               <div className="text-[10px] font-black uppercase tracking-[0.2em] text-neon">
                 ИСПОЛЬЗУЕМОЕ ОБОРУДОВАНИЕ
               </div>
@@ -465,60 +480,53 @@ export default function SystemExperience({ previewSettings }: { previewSettings?
                 По зонам помещения
               </div>
 
-              {/* Скролл-окно остаётся ограниченным: список выведен из потока
-                  (absolute), поэтому эта колонка не задаёт высоту сетки — её
-                  определяют соседние колонки, окно тянется вниз до футера и
-                  его нижний край совпадает с их нижним краем. Внутри окна
-                  работает прокрутка списка. */}
-              <div className="relative mt-4 min-h-0 flex-1">
-                <div className="scrollbar-thin absolute inset-0 space-y-2.5 overflow-y-auto pr-1">
-                  {zones.map((zone) => {
-                    const active = isZoneActive(lighting[zone.id]);
-                    const color = lighting[zone.id]?.color || zone.defaultColor;
-                    const isSelected = selectedZoneId === zone.id;
+              <div className="scrollbar-thin mt-4 max-h-[310px] space-y-2.5 overflow-y-auto pr-1">
+                {zones.map((zone) => {
+                  const active = isZoneActive(lighting[zone.id]);
+                  const color = lighting[zone.id]?.color || zone.defaultColor;
+                  const isSelected = selectedZoneId === zone.id;
 
-                    return (
-                      <div
-                        key={zone.id}
-                        onClick={() => {
-                          setSelectedZoneId(zone.id);
-                          if (!active) toggleZone(zone.id);
-                        }}
-                        className={`cursor-pointer rounded-xl border p-2.5 transition-all ${
-                          isSelected
-                            ? "border-neon bg-neon/10"
-                            : active
-                            ? "border-white/20 bg-white/5"
-                            : "border-line bg-black/30 opacity-60 hover:opacity-100"
-                        }`}
-                      >
-                        <div className="flex items-start gap-2.5">
-                          <span
-                            className="grid h-6 w-6 shrink-0 place-items-center rounded-full font-display text-xs font-black text-black"
-                            style={{ backgroundColor: color }}
-                          >
-                            {zone.number}
-                          </span>
-                          <div className="min-w-0 flex-1 leading-tight">
-                            <div className="flex items-baseline justify-between gap-1">
-                              <span className="truncate font-display text-xs font-bold text-white">
-                                {zone.equipmentName}
-                              </span>
-                            </div>
-                            <p className="mt-1 line-clamp-2 text-[10px] leading-tight text-zinc-400">
-                              {zone.equipmentDesc}
-                            </p>
-                            {zone.length && (
-                              <span className="mt-1 inline-block text-[9px] font-semibold text-neon">
-                                {zone.length}
-                              </span>
-                            )}
+                  return (
+                    <div
+                      key={zone.id}
+                      onClick={() => {
+                        setSelectedZoneId(zone.id);
+                        if (!active) toggleZone(zone.id);
+                      }}
+                      className={`cursor-pointer rounded-xl border p-2.5 transition-all ${
+                        isSelected
+                          ? "border-neon bg-neon/10"
+                          : active
+                          ? "border-white/20 bg-white/5"
+                          : "border-line bg-black/30 opacity-60 hover:opacity-100"
+                      }`}
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <span
+                          className="grid h-6 w-6 shrink-0 place-items-center rounded-full font-display text-xs font-black text-black"
+                          style={{ backgroundColor: color }}
+                        >
+                          {zone.number}
+                        </span>
+                        <div className="min-w-0 flex-1 leading-tight">
+                          <div className="flex items-baseline justify-between gap-1">
+                            <span className="truncate font-display text-xs font-bold text-white">
+                              {zone.equipmentName}
+                            </span>
                           </div>
+                          <p className="mt-1 line-clamp-2 text-[10px] leading-tight text-zinc-400">
+                            {zone.equipmentDesc}
+                          </p>
+                          {zone.length && (
+                            <span className="mt-1 inline-block text-[9px] font-semibold text-neon">
+                              {zone.length}
+                            </span>
+                          )}
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
@@ -542,9 +550,12 @@ export default function SystemExperience({ previewSettings }: { previewSettings?
                 {settings.aliceDevice}
               </div>
 
-              {/* Station graphic with the real Alice logo */}
-              <div className="mt-4">
-                <YandexStationGraphic aliceSize={40} />
+              {/* Station Graphic */}
+              <div className="relative mt-4 flex items-center justify-center rounded-xl border border-white/10 bg-[#0b1016] p-3">
+                <div className="relative grid h-16 w-32 place-items-center rounded-full border border-violet-500/40 bg-[#160d29] shadow-[0_0_30px_rgba(168,85,247,0.3)]">
+                  <span className="h-4 w-4 rounded-full bg-violet-400 shadow-[0_0_12px_#c084fc]" />
+                  <span className="absolute inset-x-3 bottom-2 h-1 rounded-full bg-neon/80 shadow-[0_0_8px_#91EF4D]" />
+                </div>
               </div>
 
               {/* Alice Capabilities */}

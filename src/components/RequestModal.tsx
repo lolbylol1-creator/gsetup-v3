@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { CheckCircle2, X } from "lucide-react";
 import { actions, selectionActions, useDB, useSelection } from "../store";
+import { CONFIG } from "../config";
 import LocationPicker from "./LocationPicker";
 import { formatLocation, useSelectedLocation } from "../locationStore";
 
@@ -51,11 +53,31 @@ export default function RequestModal({ onClose, initialComment = "", requestKind
           <X />
         </button>
         {done ? (
-          <div className="py-10 text-center">
+          <div className="py-8 text-center">
             <CheckCircle2 className="mx-auto text-neon" size={56} />
-            <h3 className="font-display mt-4 text-2xl font-extrabold">{delivered ? "Заявка отправлена!" : "Заявка сохранена"}</h3>
-            <p className="mt-2 text-sm text-zinc-400">{delivered ? "Заявка передана на сервер для обработки." : "Заявка сохранена в админке текущего браузера. Доставка компании требует подключённого серверного обработчика."}</p>
-            <p className="mt-3 text-sm text-zinc-300">Город объекта: {submittedLocation}</p>
+            <h3 className="font-display mt-4 text-2xl font-extrabold">{delivered ? "Заявка отправлена!" : "Заявка сохранена на устройстве"}</h3>
+            {delivered ? (
+              <p className="mt-2 text-sm text-zinc-400">Заявка передана на сервер для обработки. Мы свяжемся с вами в ближайшее время.</p>
+            ) : (
+              <>
+                <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-zinc-400">
+                  Мы ещё не получили её автоматически. Чтобы менеджер увидел обращение сразу, продублируйте его в Telegram
+                  или WhatsApp — так мы ответим быстрее.
+                </p>
+                <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+                  <a href={CONFIG.telegram} target="_blank" rel="noreferrer" className="btn-neon rounded-lg px-5 py-3 text-xs">
+                    Написать в Telegram
+                  </a>
+                  <a href={CONFIG.whatsapp} target="_blank" rel="noreferrer" className="btn-outline rounded-lg px-5 py-3 text-xs">
+                    Написать в WhatsApp
+                  </a>
+                  <a href={CONFIG.phone} className="btn-outline rounded-lg px-5 py-3 text-xs">
+                    Позвонить
+                  </a>
+                </div>
+              </>
+            )}
+            <p className="mt-4 text-sm text-zinc-300">Город объекта: {submittedLocation}</p>
             <button onClick={onClose} className="btn-neon mt-6 rounded-lg px-6 py-3 text-xs">
               Закрыть
             </button>
@@ -104,7 +126,10 @@ export default function RequestModal({ onClose, initialComment = "", requestKind
             <button disabled={busy} className="btn-neon w-full rounded-lg px-4 py-3.5 text-xs disabled:opacity-60">
               {items.length ? "Получить подборку под мою комнату" : "Отправить заявку"}
             </button>
-            <p className="text-center text-[11px] text-zinc-500">Нажимая кнопку, вы соглашаетесь на обработку персональных данных.</p>
+            <p className="text-center text-[11px] leading-relaxed text-zinc-500">
+              Нажимая кнопку, вы соглашаетесь на обработку персональных данных в соответствии с{" "}
+              <Link to="/privacy" onClick={onClose} className="text-neon hover:underline">политикой конфиденциальности</Link>.
+            </p>
           </form>
         )}
       </div>

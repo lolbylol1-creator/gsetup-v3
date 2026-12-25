@@ -121,8 +121,8 @@ export default function Home() {
       <section id="hero" className="relative overflow-hidden">
         <ZoomableImage src={heroImage} alt={heroAlt} loading="eager" showHint={false} className="absolute inset-0 h-full w-full" imageClassName="hero-photo h-full w-full object-cover" imageStyle={{ objectPosition: heroPosition }} />
         <div className="hero-glow pointer-events-none absolute inset-0" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0a0f13] via-[#0a0f13]/70 to-transparent" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a0f13] via-transparent to-[#0a0f13]/40" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#05080a] via-[#05080a]/70 to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#05080a] via-transparent to-[#05080a]/40" />
         <div className="pointer-events-none relative mx-auto max-w-[1280px] px-4 pt-14 md:px-6 md:pt-20">
           <div className="pointer-events-auto max-w-xl">
             <h1 className="hero-title font-game text-[28px] font-extrabold leading-[1.15] tracking-tight sm:text-4xl md:text-5xl">
@@ -227,7 +227,7 @@ export default function Home() {
     ),
     system: <SystemExperience />,
     design: (
-      <section id="design" className="scroll-mt-20 bg-gradient-to-b from-[#0d1317] to-[#0a0f13]">
+      <section id="design" className="scroll-mt-20 bg-gradient-to-b from-[#080d0f] to-[#05080a]">
         <div className="mx-auto grid max-w-[1280px] items-center gap-4 px-4 md:px-6 lg:grid-cols-[1fr_280px_1.25fr]">
           <div className="py-8">
             <h2 className="font-game text-2xl font-bold leading-tight tracking-tight md:text-[28px]">
@@ -375,7 +375,7 @@ export default function Home() {
           </div>
 
           {/* Compact Banner / Direct CTA to Mounting Page & Calculator */}
-          <div className="card mt-4 flex flex-col items-start justify-between gap-4 border-neon/30 bg-gradient-to-r from-[#0c1f13] via-[#0c1a10] to-[#0c1f13] p-5 sm:flex-row sm:items-center">
+          <div className="card mt-4 flex flex-col items-start justify-between gap-4 border-neon/30 bg-gradient-to-r from-[#0c1f13] via-[#07110b] to-[#0c1f13] p-5 sm:flex-row sm:items-center">
             <div>
               <div className="font-display text-sm font-extrabold uppercase text-white sm:text-base">
                 Нужен точный расчёт сметы на ваше помещение?
@@ -396,8 +396,13 @@ export default function Home() {
         </section>
     ),
     contacts: (
-      <section id="contacts" className="mt-8 scroll-mt-20 border-y border-white/5 bg-gradient-to-r from-[#0c1a10] via-[#0a0f13] to-[#0c1a10]">
+      <section id="contacts" className="mt-8 scroll-mt-20 border-y border-white/5 bg-gradient-to-r from-[#07110b] via-[#05080a] to-[#07110b]">
         <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-6 px-4 py-8 md:px-6 lg:flex-row lg:justify-between">
+          <div className="text-[11px] uppercase leading-tight text-zinc-400">
+            Не откладывай
+            <br />
+            пространство мечты
+          </div>
           <h2 className="font-game text-center text-xl font-bold leading-snug tracking-tight md:text-2xl lg:text-left">
             Напишите нам
             <br />

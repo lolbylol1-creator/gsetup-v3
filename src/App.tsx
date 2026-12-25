@@ -1,5 +1,4 @@
-import { useEffect } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { HashRouter, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import Home from "./pages/Home";
 import Catalog from "./pages/Catalog";
@@ -14,16 +13,8 @@ import { ImageViewerProvider } from "./components/ImageViewer";
 import SEO from "./components/SEO";
 
 export default function App() {
-  // Legacy links from the HashRouter era (/#/catalog, /#/projects/slug, ...):
-  // replace the hash with a clean path so BrowserRouter picks up the route.
-  // In-page anchors like /mounting#calculator (no leading "/") stay untouched.
-  useEffect(() => {
-    const legacy = window.location.hash.match(/^#\/(.*)$/);
-    if (legacy) window.location.replace(`/${legacy[1]}${window.location.search}`);
-  }, []);
-
   return (
-    <BrowserRouter>
+    <HashRouter>
       <SEO />
       <ImageViewerProvider>
         <Routes>
@@ -42,6 +33,6 @@ export default function App() {
           </Route>
         </Routes>
       </ImageViewerProvider>
-    </BrowserRouter>
+    </HashRouter>
   );
 }

@@ -67,34 +67,38 @@ export default function SEO() {
     const pathname = location.pathname || "/";
     const seo = ROUTE_SEO[pathname] || ROUTE_SEO["/"];
     const isHome = pathname === "/";
-    const isAdmin = pathname === "/admin";
+    // У карточки товара свои title/description — их выставляет ProductPage.
+    const isProductPage = pathname.startsWith("/catalog/");
 
-    document.title = isAdmin ? "Админ-панель GSETUP" : seo.title;
-    setMeta("description", seo.description);
-    setMeta("robots", isAdmin ? "noindex,nofollow" : "index,follow,max-image-preview:large");
-    setProperty("og:title", seo.title);
-    setProperty("og:description", seo.description);
-    setProperty("og:type", "website");
-    setProperty("og:site_name", "GSETUP");
-    setProperty("og:locale", "ru_RU");
-    setProperty("og:image", `${SITE}/images/hero.jpg`);
-    setProperty("og:image:alt", "Игровое пространство GSETUP");
-    setMeta("twitter:card", "summary_large_image");
-    setMeta("twitter:title", seo.title);
-    setMeta("twitter:description", seo.description);
-    setMeta("twitter:image", `${SITE}/images/hero.jpg`);
+    setMeta("robots", "index,follow,max-image-preview:large");
+    if (!isProductPage) {
+      document.title = seo.title;
+      setMeta("description", seo.description);
+      setProperty("og:title", seo.title);
+      setProperty("og:description", seo.description);
+      setProperty("og:type", "website");
+      setProperty("og:site_name", "GSETUP");
+      setProperty("og:locale", "ru_RU");
+      setProperty("og:image", `${SITE}/images/hero.jpg`);
+      setProperty("og:image:alt", "Игровое пространство GSETUP");
+      setMeta("twitter:card", "summary_large_image");
+      setMeta("twitter:title", seo.title);
+      setMeta("twitter:description", seo.description);
+      setMeta("twitter:image", `${SITE}/images/hero.jpg`);
+    }
 
-    // BrowserRouter serves every path from index.html, so each route gets its
-    // own canonical URL. The admin panel is private and stays out of the index.
+    // HashRouter is used by the current static deployment, so we only emit a
+    // canonical URL for the real homepage. Other screens remain indexable via
+    // their rendered content without claiming a server-side pathname exists.
     let canonical = document.head.querySelector<HTMLLinkElement>('link[data-gsetup-canonical="true"]');
-    if (!isAdmin) {
+    if (isHome) {
       if (!canonical) {
         canonical = document.createElement("link");
         canonical.dataset.gsetupCanonical = "true";
         canonical.rel = "canonical";
         document.head.appendChild(canonical);
       }
-      canonical.href = SITE + (isHome ? "/" : pathname);
+      canonical.href = SITE + "/";
     } else if (canonical) {
       canonical.remove();
     }

@@ -193,7 +193,7 @@ export default function Catalog() {
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <div className="relative min-w-[200px] flex-1">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-              <input className="input !pl-10" placeholder="Поиск по названию, артикулу, бренду" value={q} onChange={(e) => setQ(e.target.value)} />
+              <input className="input pl-9" placeholder="Поиск по названию, артикулу, бренду" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
             <select className="input !w-auto" value={sort} onChange={(e) => setSort(e.target.value)}>
               <option value="default">По умолчанию</option>
@@ -229,7 +229,7 @@ export default function Catalog() {
 
       {mobile && (
         <div className="fixed inset-0 z-50 bg-black/80" onClick={() => setMobile(false)}>
-          <div className="absolute inset-y-0 right-0 w-[86%] max-w-sm overflow-y-auto bg-[#0d1317] p-5" onClick={(e) => e.stopPropagation()}>
+          <div className="absolute inset-y-0 right-0 w-[86%] max-w-sm overflow-y-auto bg-[#080d0f] p-5" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between">
               <div className="font-display text-lg font-bold">Фильтры</div>
               <button onClick={() => setMobile(false)}><X /></button>

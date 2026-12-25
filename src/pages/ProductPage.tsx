@@ -4,6 +4,27 @@ import { Check, ExternalLink, Plus } from "lucide-react";
 import { fmtPrice, selectionActions, useDB, useSelection } from "../store";
 import ProductCard, { ProductImage } from "../components/ProductCard";
 import { ZoomableImage } from "../components/ImageViewer";
+import { isSafeHttpUrl } from "../utils/url";
+
+function setMeta(name: string, content: string) {
+  let node = document.head.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
+  if (!node) {
+    node = document.createElement("meta");
+    node.name = name;
+    document.head.appendChild(node);
+  }
+  node.content = content;
+}
+
+function setProperty(property: string, content: string) {
+  let node = document.head.querySelector<HTMLMetaElement>(`meta[property="${property}"]`);
+  if (!node) {
+    node = document.createElement("meta");
+    node.setAttribute("property", property);
+    document.head.appendChild(node);
+  }
+  node.content = content;
+}
 
 export default function ProductPage() {
   const { id } = useParams();
@@ -15,10 +36,26 @@ export default function ProductPage() {
   useEffect(() => setImg(0), [id]);
 
   useEffect(() => {
-    if (p) document.title = p.seoTitle || `${p.name} — GSETUP`;
-    return () => {
-      document.title = "GSETUP — игровые пространства и каталог оборудования";
-    };
+    if (!p) {
+      const title = "Товар не найден — GSETUP";
+      const description = "Запрошенный товар не найден в каталоге GSETUP. Вернитесь в каталог, чтобы выбрать оборудование.";
+      document.title = title;
+      setMeta("description", description);
+      setProperty("og:title", title);
+      setProperty("og:description", description);
+      setMeta("twitter:title", title);
+      setMeta("twitter:description", description);
+      return;
+    }
+    const title = p.seoTitle || `${p.name} — GSETUP`;
+    const description = p.seoDesc || p.short || `${p.name} — каталог оборудования GSETUP.`;
+    document.title = title;
+    setMeta("description", description);
+    setProperty("og:title", title);
+    setProperty("og:description", description);
+    setMeta("twitter:title", title);
+    setMeta("twitter:description", description);
+    // При переходе на другой маршрут компонент SEO заново выставит title/description страницы.
   }, [p]);
 
   if (!p || (p.hidden && !sessionStorage.getItem("gsetup-admin"))) {
@@ -119,8 +156,8 @@ export default function ProductPage() {
               {inSel ? <Check size={14} /> : <Plus size={14} />} {inSel ? "В подборке" : "Добавить в подборку"}
             </button>
           </div>
-          {p.manufacturerUrl && (
-            <a href={p.manufacturerUrl} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 text-xs text-zinc-400 hover:text-neon">
+          {isSafeHttpUrl(p.manufacturerUrl) && (
+            <a href={p.manufacturerUrl.trim()} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 text-xs text-zinc-400 hover:text-neon">
               <ExternalLink size={14} /> Страница производителя
             </a>
           )}
